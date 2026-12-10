@@ -447,7 +447,7 @@ html.mac.inapp .chrome.top{padding-left:84px}
 <div id="busy"><i></i><span id="busyT">正在装帧…</span><button class="btn ghost" id="busyStop" hidden style="justify-self:center;letter-spacing:.1em">停下</button></div>
 
 <script>
-const BUILD='12-10 22:08';
+const BUILD='12-10 22:11';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_STANDALONE?'拾卷独立版':window.claude?'拾卷 · Claude 版':'拾卷网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
@@ -503,6 +503,12 @@ const mimeOf=n=>/\.png$/i.test(n)?'image/png':/\.gif$/i.test(n)?'image/gif':/\.w
 const scripts={};
 function loadScript(src){if(!scripts[src])scripts[src]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>{delete scripts[src];rej(new Error('组件未能载入，请检查网络'))};document.head.appendChild(s)});return scripts[src]}
 const CDN='vendor/';
+/* PDF 中文字符映射表：先取独立版里的单个文件，取不到（如 Claude 里）就从合并包里取 */
+let CMZ=null;
+class ShiCMap{constructor(o){this.base=(o&&o.baseUrl)||new URL('vendor/pdfjs-data/cmaps/',location.href).href}
+ async fetch({name}){try{const r=await fetch(this.base+name+'.bcmap');if(r.ok){const b=new Uint8Array(await r.arrayBuffer());if(b.length)return{cMapData:b,compressionType:1}}}catch(e){}
+  const j=await (CMZ||(CMZ=fetch(new URL('vendor/pdfjs-data/cmaps-zh.json',location.href).href).then(r=>r.json()).catch(e=>{CMZ=null;return{}})));
+  if(!j[name])throw new Error('缺少字符映射表 '+name);return{cMapData:Uint8Array.from(atob(j[name]),c=>c.charCodeAt(0)),compressionType:1}}}
 const loadZip=()=>window.JSZip?Promise.resolve():loadScript(CDN+'jszip/3.10.1/jszip.min.js');
 async function loadPdf(){await loadScript(CDN+'pdf.js/3.11.174/pdf.worker.min.js');await loadScript(CDN+'pdf.js/3.11.174/pdf.min.js');const L=window.pdfjsLib;L.GlobalWorkerOptions.workerSrc=CDN+'pdf.js/3.11.174/pdf.worker.min.js';return L}
 const titleFrom=(toc,n,fb)=>{let last='';return [...Array(n)].map((_,i)=>{const t=toc.find(t=>t.ch===i);if(t)last=t.label;return last||fb(i)})};
@@ -643,7 +649,7 @@ async function parseEpub(buf){
 /* ---------- PDF（pdf.js） ---------- */
 async function parsePdf(buf){
  const L=await loadPdf();
- const pdf=await L.getDocument({cMapUrl:new URL('vendor/pdfjs-data/cmaps/',location.href).href,cMapPacked:true,standardFontDataUrl:new URL('vendor/pdfjs-data/standard_fonts/',location.href).href,data:new Uint8Array(buf.slice(0)),isEvalSupported:false}).promise;
+ const pdf=await L.getDocument({CMapReaderFactory:ShiCMap,useWorkerFetch:false,cMapUrl:new URL('vendor/pdfjs-data/cmaps/',location.href).href,cMapPacked:true,standardFontDataUrl:new URL('vendor/pdfjs-data/standard_fonts/',location.href).href,data:new Uint8Array(buf.slice(0)),isEvalSupported:false}).promise;
  const n=pdf.numPages;let title='',author='';
  try{const md=await pdf.getMetadata();title=(md.info?.Title||'').trim();author=(md.info?.Author||'').trim()}catch(e){}
  const render=async(i,W,H,dprMax=2)=>{const pg=await pdf.getPage(i+1);const v1=pg.getViewport({scale:1});const s=Math.min(W/v1.width,H/v1.height)*Math.min(dprMax,devicePixelRatio||1);const v=pg.getViewport({scale:s});const c=document.createElement('canvas');c.width=Math.ceil(v.width);c.height=Math.ceil(v.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:v}).promise;return c};
