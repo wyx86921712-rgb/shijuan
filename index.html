@@ -376,7 +376,7 @@ html.mac.inapp .chrome.top{padding-left:84px}
   <div class="sh"><h2>书架<small class="num" id="stat"></small></h2><div class="shr"><input class="find" id="find" type="search" placeholder="寻书名或作者" aria-label="寻书"><button class="ic sortb" id="bSort"></button></div></div>
   <div class="cats scroll" id="cats"></div>
   <div class="grid" id="grid"></div>
-  <p class="note">选中文字可划线、记笔记、翻译、查释义、收生词；阅读时点“朗读”可听书。<br>认得 EPUB、PDF、MOBI / AZW3、FB2、CBZ 漫画、Word、网页、Markdown 与 TXT；zip、RAR、7z 压缩包会自动拆开，一次收下里面所有的书；同一本书收了几份，可用下面的「查重」整理。<span id="dirTip">电脑上可<button class="ic" id="bDir" style="text-decoration:underline">收整个文件夹</button>（连子文件夹一起），也可把文件或文件夹直接拖进页面。</span><br><span id="bkLine"></span><br><span id="cloudNote">进度、书签随你的账号在手机与电脑间同步。</span><br>阅读时点页面中间，在“设置”里可打开对照翻译；选中一句话，也可单独翻译。</p>
+  <p class="note">选中文字可划线、记笔记、翻译、查释义、收生词；阅读时点“朗读”可听书。<br>认得 EPUB、PDF、MOBI / AZW3、FB2、CBZ 漫画、Word、网页、Markdown 与 TXT；zip、RAR、7z 压缩包会自动拆开，一次收下里面所有的书；同一本书收了几份，可用下面的「查重」整理。<span id="dirTip">电脑上可<button class="ic" id="bDir" style="text-decoration:underline">收整个文件夹</button>（连子文件夹一起），也可把文件或文件夹直接拖进页面。</span><br><span id="bkLine"></span><br><span id="verLine" style="opacity:.75"></span><br><span id="cloudNote">进度、书签随你的账号在手机与电脑间同步。</span><br>阅读时点页面中间，在“设置”里可打开对照翻译；选中一句话，也可单独翻译。</p>
  </main>
 </div>
 <div id="drop">放下，书便入架</div>
@@ -446,6 +446,10 @@ html.mac.inapp .chrome.top{padding-left:84px}
 <div id="busy"><i></i><span id="busyT">正在装帧…</span></div>
 
 <script>
+const BUILD='12-10 21:29';
+const ERRS=[];function reportErr(e){const m=String(e&&(e.message||e.reason&&e.reason.message||e.reason)||e).slice(0,160);console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
+addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
+function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_STANDALONE?'拾卷独立版':window.claude?'拾卷 · Claude 版':'拾卷网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1270,9 +1274,9 @@ function makeSamp(){
  fn.mine=true;return fn}
 async function ckConnect(){const k=await askText('填入你的 Anthropic API Key。它只存在这台设备上，费用记在你的 API 账户。','',true,256);if(!k||!k.trim())return;
  try{localStorage.setItem(CK_KEY,k.trim())}catch(e){toast('这台设备存不了 Key');return}ANT=null;toast('正在验证…');
- try{const c=await antClient();await c.models.retrieve(CK_MODEL);SAMP=makeSamp();toast('已连接 Claude');renderSet();renderShelf()}
+ try{const c=await antClient();await c.models.retrieve(CK_MODEL);SAMP=makeSamp();toast('已连接 Claude');renderSet();renderShelf();bkLine()}
  catch(e){const m=await antMod().catch(()=>null);localStorage.removeItem(CK_KEY);ANT=null;SAMP=null;toast(m&&e instanceof m.AuthenticationError?'Key 不对，没连上':'没连上：'+(e?.message||''));renderSet()}}
-function ckDisconnect(){try{localStorage.removeItem(CK_KEY)}catch(e){}ANT=null;if(SAMP?.mine)SAMP=null;toast('已断开 Claude，Key 已从本机删除');renderSet();renderShelf()}
+function ckDisconnect(){try{localStorage.removeItem(CK_KEY)}catch(e){}ANT=null;if(SAMP?.mine)SAMP=null;toast('已断开 Claude，Key 已从本机删除');renderSet();renderShelf();bkLine()}
 const trGet=k=>op('trans','readonly',s=>s.get(k)),trPut=o=>op('trans','readwrite',s=>s.put(o));
 const TR_SEL='p,h1,h2,h3,h4,h5,li,blockquote,dd,dt';
 const trTargets=(root=RT())=>[...root.querySelectorAll(TR_SEL)].filter(e=>!e.classList.contains('tr')&&!e.classList.contains('by')&&!e.closest('.tr')&&!e.querySelector(TR_SEL)&&e.textContent.trim());
@@ -1788,7 +1792,7 @@ async function localTranslate(text,tl,onp){const sl=await detectLang(text);if(sl
 const README_TXT=`这是拾卷的备份。\n\nbooks/ 里是书的原文件，任何阅读器都能打开；\nshijuan.json 记着阅读进度、书签、划线笔记、生词、分类与读书日历。\n\n恢复：在拾卷里点「从备份恢复」，或直接把这个 zip 拖进书架。`;
 const lastBk=()=>{try{return +localStorage.getItem('shijuan.lastBackup')||0}catch(e){return 0}};
 function bkLine(){const el=$('#bkLine');if(!el)return;const t=lastBk();
- el.innerHTML=`数据握在自己手里：<button class="ic" id="bBackup" style="text-decoration:underline">备份全部</button> · <button class="ic" id="bRestore" style="text-decoration:underline">从备份恢复</button> · <button class="ic" id="bDup" style="text-decoration:underline">查重</button>${t?` · 上次备份 ${esc(new Date(t).toLocaleDateString('zh-CN'))}`:' · 还没备份过'}${DESK?.fs?'（桌面应用每周自动备份到「拾卷书库/备份」）':''}`}
+ el.innerHTML=`数据握在自己手里：<button class="ic" id="bBackup" style="text-decoration:underline">备份全部</button> · <button class="ic" id="bRestore" style="text-decoration:underline">从备份恢复</button> · <button class="ic" id="bDup" style="text-decoration:underline">查重</button>${STANDALONE?` · <button class="ic" id="bCk" style="text-decoration:underline">${SAMP?.mine?'已连 Claude（断开）':'连接 Claude'}</button>`:''}${t?` · 上次备份 ${esc(new Date(t).toLocaleDateString('zh-CN'))}`:' · 还没备份过'}${DESK?.fs?'（桌面应用每周自动备份到「拾卷书库/备份」）':''}`}
 async function buildBackup(onp){await loadZip();const z=new JSZip(),ms=await allMeta();
  const man={app:'shijuan',v:1,at:Date.now(),dev:DEV,books:[],vocab:VOC,days:DAYS,cats:CATS,catsT,settings:S};
  for(let i=0;i<ms.length;i++){const m=ms[i];onp&&onp(i+1,ms.length);const {cover,...e}=m;
@@ -1857,7 +1861,7 @@ async function dropDups(ids){if(!ids.length){toast('没有勾选要删的');retu
 $('#dups').addEventListener('click',e=>{const t=e.target;if(t.id==='dClose'){closePanels();return}
  if(t.id==='dAll'){dropDups([...$('#dBody').querySelectorAll('input:checked')].map(x=>x.dataset.id));return}
  if(t.dataset.dg!==undefined){dropDups([...t.closest('.dg').querySelectorAll('input:checked')].map(x=>x.dataset.id))}});
-document.addEventListener('click',e=>{if(e.target.id==='bDup'){openPanel('#dups');renderDups();return}if(e.target.id==='bBackup')doBackup(false);else if(e.target.id==='bRestore')$('#file').click()});
+document.addEventListener('click',e=>{if(e.target.id==='bCk'){SAMP?.mine?ckDisconnect():ckConnect();return}if(e.target.id==='bDup'){openPanel('#dups');renderDups();return}if(e.target.id==='bBackup')doBackup(false);else if(e.target.id==='bRestore')$('#file').click()});
 
 /* ---------- 翻页效果、读完时刻、想读、阅读目标、年度回顾（参照苹果「图书」） ---------- */
 function turnFx(dir){if(reduce||S.turn==='none'||!B)return;const v=(isV()?-1:1)*(dir||1);
@@ -1930,12 +1934,15 @@ async function saveFile(name,blob){try{if(DESK?.fs&&await libReady(true)){const 
 
 /* 启动：给旧书补上同步用的指纹，然后连接云端 */
 (async()=>{
- for(const m of await allMeta()){if(m.key)continue;if(m.id==='sample'){m.key='sample';await putMeta(m);continue}const f=await getFile(m.id);if(f){m.key=fp(f.buf);await putMeta(m)}}
- await renderShelf();setSync('local');initSync();
- cloudLine();bkLine();initDesk().then(bkLine);
+ verLine();
+ try{for(const m of await allMeta()){if(m.key)continue;if(m.id==='sample'){m.key='sample';await putMeta(m);continue}const f=await getFile(m.id);if(f){m.key=fp(f.buf);await putMeta(m)}}}catch(e){reportErr(e)}
+ try{await renderShelf()}catch(e){reportErr(e)}
+ for(const f of [()=>setSync('local'),initSync,cloudLine,bkLine])try{f()}catch(e){reportErr(e)}
+ initDesk().then(bkLine).catch(reportErr);
  try{ASSETS=window.claude?.use?await claude.use('assets'):null}catch(e){ASSETS=null}cloudLine();uploadAll();
  try{SAMP=window.claude?.use?await claude.use('sample'):null}catch(e){SAMP=null}
  if(!SAMP&&STANDALONE&&ckGet())SAMP=makeSamp();
+ try{bkLine()}catch(e){}
  renderSet();if(SAMP)renderShelf();
 })();
 }
