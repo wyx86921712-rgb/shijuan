@@ -123,6 +123,15 @@ button:focus-visible,input:focus-visible,label:focus-visible{outline:2px solid v
 #flow .verse{text-indent:0;text-align:center}
 #flow img,#flow svg{max-width:100%;max-height:calc(var(--ph) - 20px);height:auto;display:block;margin:.8em auto;break-inside:avoid}
 #flow img.pg{max-height:var(--ph);margin:0 auto;box-shadow:0 2px 14px -6px #0004}
+#flow figure{margin:1.1em 0;break-inside:avoid}#flow figure img{margin:.3em auto .2em}
+#flow figcaption,#flow .cap,#flow .caption,#flow p.caption,#flow .pic-title,#flow .imgtitle{font-size:.8em;line-height:1.5;text-align:center;text-indent:0;color:var(--mute);margin:.25em 0 1.1em;break-before:avoid}
+#flow img:not(.pg):not(.ico){cursor:zoom-in;border-radius:2px}
+#flow img.ico{display:inline;height:1.15em;width:auto;max-height:none;margin:0 .06em;vertical-align:-.2em;cursor:default}
+#flow img.solo{max-height:var(--ph);margin:0 auto}
+#iv{position:fixed;inset:0;z-index:90;background:#0b0b0a;display:none;touch-action:none;overflow:hidden;user-select:none;-webkit-user-select:none}
+#iv.on{display:block}#iv img{position:absolute;left:50%;top:50%;max-width:100vw;max-height:100vh;transform-origin:0 0;will-change:transform;-webkit-user-drag:none}
+#iv .ivb{position:absolute;left:0;right:0;bottom:0;padding:14px 18px calc(14px + env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center;justify-content:space-between;color:#ddd;font-size:13px;background:linear-gradient(transparent,#000a)}
+#iv .ivb span{opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#iv button{color:#eee;border:1px solid #fff5;border-radius:99px;padding:6px 16px;background:none;font:inherit;min-height:36px}
 #flow.fx{text-align:center}
 #flow a{color:inherit;text-decoration-color:var(--pmute);text-underline-offset:3px}
 #flow blockquote{margin:.8em 1.6em;color:var(--pmute)}
@@ -390,6 +399,7 @@ html.mac.inapp .chrome.top{padding-left:84px}
   <button class="ic" id="bBack" aria-label="回到书架">← 书架</button>
   <div class="t" id="cTitle"></div>
   <button class="ic" id="bConv" hidden>转文字</button>
+  <button class="ic" id="bZoom" hidden aria-label="放大这一页">放大</button>
   <button class="ic" id="bTts" aria-label="朗读">朗读</button>
   <button class="ic" id="bMark" aria-label="书签">书签</button>
   <button class="ic" id="bToc" aria-label="目录">目录</button>
@@ -444,10 +454,11 @@ html.mac.inapp .chrome.top{padding-left:84px}
 <div id="bookPop" hidden><b id="bpT"></b><p class="stat" id="bpS"></p><div class="bpCats" id="bpCats"></div><form id="bpNew"><input id="bpIn" placeholder="新建一个分类" maxlength="12" enterkeyhint="done"><button class="ic" type="submit">添加</button></form><div class="row2"><button class="ic" id="bpDone"></button><button class="ic" id="bpPriv"></button></div><div class="row2"><button class="ic" id="bpDel">移出书架</button><button class="btn" id="bpOk">完成</button></div></div>
 <div id="hlPop" hidden><q id="hlQ"></q><div class="row2"><div class="cols" id="hlCols"></div><button class="ic" id="hlDel">删除</button></div><textarea id="hlNote" placeholder="写下此刻的想法…"></textarea><div class="row2"><span class="stat" id="hlWhen"></span><button class="btn" id="hlOk">完成</button></div></div>
 <section class="panel" id="review" role="dialog" aria-label="温习生词"><div class="rtop"><span id="rvBook"></span><span id="rvCount"></span></div><p class="w" id="rvW"></p><p class="rd" id="rvRd"></p><p class="ctx" id="rvCtx"></p><p class="mean" id="rvMean"></p><button class="btn" id="rvShow">显示释义</button><div class="grades" id="rvGrades" hidden><button data-g="0">忘了<small>十分钟后</small></button><button data-g="1">模糊<small id="g1"></small></button><button data-g="2">记得<small id="g2"></small></button><button data-g="3">容易<small id="g3"></small></button></div><button class="ic" id="rvDel" style="align-self:center;color:var(--mute);font-size:13px">从生词本移除</button></section><div id="selPop" hidden><q id="selQ"></q><p id="selT"></p><button id="selX" aria-label="关闭">×</button></div>
+<div id="iv" role="dialog" aria-label="看图"><img id="ivImg" alt=""><div class="ivb"><span id="ivCap"></span><button id="ivX">关闭</button></div></div>
 <div id="busy"><i></i><span id="busyT">正在装帧…</span><button class="btn ghost" id="busyStop" hidden style="justify-self:center;letter-spacing:.1em">停下</button></div>
 
 <script>
-const BUILD='12-10 22:11';
+const BUILD='12-10 22:17';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_STANDALONE?'拾卷独立版':window.claude?'拾卷 · Claude 版':'拾卷网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
@@ -1066,7 +1077,7 @@ async function openBook(m){
   else{const f=await getFile(m.id);if(!f)throw new Error('书的文件不见了');
    if(!m.key){m.key=fp(f.buf)}
    B=await parseAny(m.type,f.buf,m.title)}
-  M=m;M.nch=B.chapters.length;$('#bConv').hidden=m.type!=='pdf';$('#bConv').textContent=m.textVer?'文字版':'转文字';$('#bTts').hidden=!!B.fixed;
+  M=m;M.nch=B.chapters.length;$('#bConv').hidden=m.type!=='pdf';$('#bZoom').hidden=!B.fixed;$('#bConv').textContent=m.textVer?'文字版':'转文字';$('#bTts').hidden=!!B.fixed;
   const r=SY.remote.get(M.key);const before=M.posT||0;if(r)merge(M,r,false);
   R.classList.add('on');R.classList.remove('ui');document.body.style.overflow='hidden';
   $('#rhBook').textContent=m.title;$('#cTitle').textContent=m.title;$('#dTitle').textContent=m.title;$('#dAuthor').textContent=m.author||'';
@@ -1080,7 +1091,39 @@ async function openBook(m){
  }catch(e){console.error(e);toast('打不开这本书：'+e.message);closeBook()}
  busy(false);
 }
-function closeBook(){if(trCtl){trCtl.abort();trCtl=null}trStat('');selBar.hidden=true;selPop.hidden=true;hlPop.hidden=true;ttsStop();if(M){save();queuePush(M,0)}R.classList.remove('on','quiet','ui');clearTimeout(qT);closePanels();document.body.style.overflow='';urls.forEach(u=>URL.revokeObjectURL(u));urls=[];flow.querySelectorAll('.sec').forEach(dropSec);flow.innerHTML='';B=null;M=null;searchTxt=[];hits=[];renderShelf()}
+/* ---------- 看图：点插图全屏，双指缩放、双击放大、拖动平移、下滑关闭 ---------- */
+const IV={s:1,x:0,y:0,w:0,h:0,pts:new Map(),start:null,lastTap:0};
+function ivApply(){const im=$('#ivImg');im.style.transform=`translate(${IV.x}px,${IV.y}px) scale(${IV.s})`}
+function ivFit(){const im=$('#ivImg'),W=innerWidth,H=innerHeight,nw=im.naturalWidth||W,nh=im.naturalHeight||H;const k=Math.min(W/nw,H/nh,nw<W*.6&&nh<H*.6?2:99);IV.w=nw*k;IV.h=nh*k;im.style.width=IV.w+'px';im.style.height=IV.h+'px';im.style.maxWidth='none';im.style.maxHeight='none';im.style.left='0';im.style.top='0';IV.s=1;IV.x=(W-IV.w)/2;IV.y=(H-IV.h)/2;ivApply()}
+function openIv(src){const im=$('#ivImg');im.onload=()=>ivFit();im.src=src.currentSrc||src.src;im.alt=src.alt||'';
+ const cap=src.closest('figure')?.querySelector('figcaption')?.textContent||src.alt||'';$('#ivCap').textContent=cap.trim().slice(0,80);$('#iv').classList.add('on');if(im.complete)ivFit()}
+async function zoomPage(){if(!B?.fixed)return;const ims=[...flow.querySelectorAll('img.pg')];const v=view.getBoundingClientRect();
+ const im=ims.find(i=>{const r=i.getBoundingClientRect();return r.right>v.left+v.width*.3&&r.left<v.right-v.width*.3&&r.bottom>v.top&&r.top<v.bottom})||ims[0];
+ if(B.pdf){busy(true,'正在放大这一页…');try{const n=+(im?.alt||'').replace(/\D/g,'')||ch+1;const pg=await B.pdf.getPage(n),v1=pg.getViewport({scale:1});const s=Math.min(4000/Math.max(v1.width,v1.height),innerWidth*(devicePixelRatio||1)*2.5/v1.width);
+  const vp=pg.getViewport({scale:s}),c=document.createElement('canvas');c.width=Math.ceil(vp.width);c.height=Math.ceil(vp.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp}).promise;
+  const u=await new Promise(r=>c.toBlob(b=>r(URL.createObjectURL(b)),'image/jpeg',.9));busy(false);openIv({src:u,alt:`第 ${n} 页`,closest:()=>null});IV.tmp=u}catch(e){busy(false);if(im)openIv(im)}}
+ else if(im)openIv(im)}
+function closeIv(){if(IV.tmp){const u=IV.tmp;IV.tmp=null;setTimeout(()=>URL.revokeObjectURL(u),300)}$('#iv').classList.remove('on');IV.pts.clear()}
+function ivZoomAt(cx,cy,ns){ns=Math.max(1,Math.min(6,ns));const k=ns/IV.s;IV.x=cx-(cx-IV.x)*k;IV.y=cy-(cy-IV.y)*k;IV.s=ns;ivClamp();ivApply()}
+function ivClamp(){const W=innerWidth,H=innerHeight,w=IV.w*IV.s,h=IV.h*IV.s;IV.x=w<=W?(W-w)/2:Math.min(0,Math.max(W-w,IV.x));IV.y=h<=H?(H-h)/2:Math.min(0,Math.max(H-h,IV.y))}
+{const iv=$('#iv');
+ iv.addEventListener('pointerdown',e=>{if(e.target.id==='ivX')return;try{iv.setPointerCapture(e.pointerId)}catch(x){}IV.pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const P=[...IV.pts.values()];IV.start={s:IV.s,x:IV.x,y:IV.y,p:P.map(p=>({...p})),t:Date.now(),moved:false}});
+ iv.addEventListener('pointermove',e=>{if(!IV.pts.has(e.pointerId)||!IV.start)return;IV.pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const P=[...IV.pts.values()],S=IV.start;
+  if(P.length>=2&&S.p.length>=2){const d0=Math.hypot(S.p[0].x-S.p[1].x,S.p[0].y-S.p[1].y)||1,d1=Math.hypot(P[0].x-P[1].x,P[0].y-P[1].y);const cx=(P[0].x+P[1].x)/2,cy=(P[0].y+P[1].y)/2,c0x=(S.p[0].x+S.p[1].x)/2,c0y=(S.p[0].y+S.p[1].y)/2;
+   const ns=Math.max(1,Math.min(6,S.s*d1/d0)),k=ns/S.s;IV.s=ns;IV.x=cx-(c0x-S.x)*k;IV.y=cy-(c0y-S.y)*k;S.moved=true;ivClamp();ivApply();return}
+  const dx=P[0].x-S.p[0].x,dy=P[0].y-S.p[0].y;if(Math.abs(dx)+Math.abs(dy)>6)S.moved=true;
+  if(IV.s>1.01){IV.x=S.x+dx;IV.y=S.y+dy;ivClamp();ivApply()}else{$('#ivImg').style.transform=`translate(${IV.x}px,${IV.y+Math.max(0,dy)}px) scale(1)`;iv.style.background=`rgba(11,11,10,${Math.max(.35,1-Math.max(0,dy)/400)})`}});
+ const up=e=>{if(!IV.pts.has(e.pointerId))return;const S=IV.start,p=IV.pts.get(e.pointerId);IV.pts.delete(e.pointerId);iv.style.background='';
+  if(IV.pts.size){const P=[...IV.pts.values()];IV.start={s:IV.s,x:IV.x,y:IV.y,p:P.map(q=>({...q})),t:Date.now(),moved:true};return}
+  if(!S)return;const dy=p.y-S.p[0].y;
+  if(IV.s<=1.01&&dy>90){closeIv();return}
+  if(!S.moved&&Date.now()-S.t<300){const now=Date.now();if(now-IV.lastTap<320){IV.lastTap=0;ivZoomAt(p.x,p.y,IV.s>1.01?1:2.5);return}IV.lastTap=now}
+  if(IV.s<=1.01)ivApply()};
+ iv.addEventListener('pointerup',up);iv.addEventListener('pointercancel',up);
+ iv.addEventListener('wheel',e=>{e.preventDefault();ivZoomAt(e.clientX,e.clientY,IV.s*(e.deltaY<0?1.15:1/1.15))},{passive:false});
+ $('#ivX').onclick=closeIv;$('#bZoom').onclick=()=>{R.classList.remove('ui');zoomPage()};addEventListener('resize',()=>{if($('#iv').classList.contains('on'))ivFit()})}
+function closeBook(){closeIv();if(trCtl){trCtl.abort();trCtl=null}trStat('');selBar.hidden=true;selPop.hidden=true;hlPop.hidden=true;ttsStop();if(M){save();queuePush(M,0)}R.classList.remove('on','quiet','ui');clearTimeout(qT);closePanels();document.body.style.overflow='';urls.forEach(u=>URL.revokeObjectURL(u));urls=[];flow.querySelectorAll('.sec').forEach(dropSec);flow.innerHTML='';B=null;M=null;searchTxt=[];hits=[];renderShelf()}
 function applyLook(){
  const dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
  R.dataset.skin=S.skin==='auto'?(dark?'ink':'paper'):S.skin;flow.style.fontFamily=FONTS[S.font][1];
@@ -1124,7 +1167,11 @@ const secUrls={};
 function curSec(){const y=view.scrollTop+view.clientHeight*.3;let cur=null;for(const x of flow.children){if(!x.classList.contains('sec'))continue;if(x.offsetTop<=y)cur=x;else break}return cur||flow.querySelector('.sec')}
 async function buildSec(i){const u=[];let h;try{h=await B.chapters[i].html(u)}catch(e){h=`<p>此篇未能读出：${esc(e.message)}</p>`}const x=document.createElement('section');x.className='sec';x.dataset.ch=i;x.innerHTML=h||'<p class="by">（此页留白）</p>';secUrls[i]=u;return x}
 function dropSec(x){(secUrls[x.dataset.ch]||[]).forEach(u=>URL.revokeObjectURL(u));delete secUrls[x.dataset.ch];x.remove()}
-const waitImgs=el=>Promise.race([Promise.all([...el.querySelectorAll('img')].map(im=>im.decode?im.decode().catch(()=>{}):0)),new Promise(r=>setTimeout(r,1200))]);
+const markImgs=el=>{for(const sec of (el.classList?.contains('sec')?[el]:el.querySelectorAll('.sec').length?el.querySelectorAll('.sec'):[el])){const ims=[...sec.querySelectorAll('img:not(.pg)')];
+  for(const i of ims){if(!i.decoding)i.decoding='async';if(i.naturalWidth&&i.naturalWidth<=72&&i.naturalHeight<=72)i.classList.add('ico')}
+  const big=ims.filter(i=>!i.classList.contains('ico'));
+  for(const i of big){if(i.closest('figure'))continue;{let nx=i.nextElementSibling;while(nx&&nx.tagName==='BR')nx=nx.nextElementSibling;if(nx&&/^(P|DIV|SPAN)$/.test(nx.tagName)&&!nx.querySelector('img')){const t=nx.textContent.trim();if(t&&t.length<=48){nx.classList.add('cap');continue}}}const blk=i.closest('p,div');if(!blk||blk===sec||blk.textContent.trim().length>2)continue;const nx=blk.nextElementSibling;if(nx&&/^(P|DIV)$/.test(nx.tagName)&&!nx.querySelector('img')){const t=nx.textContent.trim();if(t&&t.length<=48)nx.classList.add('cap')}}if(big.length===1&&sec.textContent.replace(/\s/g,'').length<24)big[0].classList.add('solo')}};
+const waitImgs=el=>Promise.race([Promise.all([...el.querySelectorAll('img')].map(im=>im.decode?im.decode().catch(()=>{}):0)),new Promise(r=>setTimeout(r,1200))]).then(()=>markImgs(el));
 function updEnd(){const e=$('#endcard');const last=[...flow.querySelectorAll('.sec')].pop();const fin=!!(B&&last&&+last.dataset.ch===B.chapters.length-1);e.classList.toggle('fin',fin);e.innerHTML=fin?`<small>全书完</small><b>${esc(M?.title||'')}</b>`:''}
 async function appendSec(i){if(secEl(i)||i>=B.chapters.length)return secEl(i);const x=await buildSec(i);if(!sc()||secEl(i))return secEl(i);flow.append(x);applyHls(x,i);updEnd();return x}
 let filling=false;
@@ -1169,7 +1216,7 @@ view.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;moved=false});
 view.addEventListener('pointerup',e=>{const dx=e.clientX-sx,dy=e.clientY-sy;if(!sc()&&Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){moved=true;turn((isV()?dx>0:dx<0)?next:prev)}});
 view.addEventListener('click',e=>{
  if(e.target.closest('#endcard'))return;
- if(moved)return;const a=e.target.closest('a');
+ if(moved)return;{const im=e.target.closest('#flow img');if(im&&!im.classList.contains('pg')&&!im.classList.contains('ico')&&!String(getSelection())){e.preventDefault();e.stopPropagation();openIv(im);return}}const a=e.target.closest('a');
  if(a&&a.dataset.ch!==undefined){e.preventDefault();const c=+a.dataset.ch;if(c>=0)turn(()=>loadCh(c,{frag:a.dataset.frag}));return}
  if(a)return;if(String(getSelection()))return;
  const hm=e.target.closest('mark.hl');if(hm){openHl(hm.dataset.h,hm);return}
@@ -1181,7 +1228,9 @@ view.addEventListener('click',e=>{
 let wt=0;view.addEventListener('wheel',e=>{if(sc())return;
  e.preventDefault();const now=Date.now();if(now-wt<380||Math.abs(e.deltaY)+Math.abs(e.deltaX)<8)return;wt=now;turn((e.deltaY||e.deltaX)>0?next:prev)},{passive:false});
 addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&$('#iv.on')){closeIv();return}
  if(e.key==='Escape'){if($('#dlg').classList.contains('on'))$('#dlgNo').click();else if($('.panel.on'))closePanels();else if(R.classList.contains('ui')){R.classList.remove('ui');quiet()}else if(R.classList.contains('on'))closeBook();return}
+ if($('#iv.on'))return;
  if(R.classList.contains('on')&&$('#finish.on')&&/^(ArrowLeft|ArrowUp|PageUp)$/.test(e.key)&&!isV()){e.preventDefault();closePanels();turn(prev);return}
  if(!R.classList.contains('on')||$('.panel.on')||/INPUT|TEXTAREA/.test(document.activeElement?.tagName))return;
  const k=e.key;let f=null;
@@ -1612,14 +1661,34 @@ async function aiClassify(){if(!SAMP)return;const ms=(await allMeta()).filter(m=
  catch(e){busy(false);toast(e?.code==='not_granted'?'没有获准调用 Claude':'没能归类，稍后再试')}}
 
 /* ---------- PDF 转为文字版：抽字、去页眉页码、接段、分章 ---------- */
+/* PDF 转文字版时取出插图：跟踪绘图矩阵，找到每张图在页面上的位置，压成 JPEG 嵌进文字版 */
+function pdfObj(pg,id){return new Promise(r=>{const o=String(id).startsWith('g_')?pg.commonObjs:pg.objs;let done=false;const t=setTimeout(()=>{if(!done){done=true;r(null)}},4000);try{o.get(id,v=>{if(!done){done=true;clearTimeout(t);r(v)}})}catch(e){clearTimeout(t);r(null)}})}
+function pdfImgUrl(o){if(!o)return null;const W0=o.width||o.bitmap?.width,H0=o.height||o.bitmap?.height;if(!W0||!H0)return null;
+ const c0=document.createElement('canvas');c0.width=W0;c0.height=H0;const x0=c0.getContext('2d');
+ if(o.bitmap)x0.drawImage(o.bitmap,0,0);else if(o.data){const n=W0*H0,d=o.data,id=x0.createImageData(W0,H0),D=id.data;
+  if(o.kind===3||d.length>=n*4)D.set(d.subarray(0,n*4));else if(o.kind===2||d.length>=n*3){for(let i=0,j=0;i<n;i++,j+=3){D[i*4]=d[j];D[i*4+1]=d[j+1];D[i*4+2]=d[j+2];D[i*4+3]=255}}
+  else if(o.kind===1){const rb=(W0+7)>>3;for(let y=0;y<H0;y++)for(let x=0;x<W0;x++){const v=(d[y*rb+(x>>3)]>>(7-(x&7)))&1?255:0,k=(y*W0+x)*4;D[k]=D[k+1]=D[k+2]=v;D[k+3]=255}}
+  else return null;x0.putImageData(id,0,0)}else return null;
+ const k=Math.min(1,1400/Math.max(W0,H0)),c=document.createElement('canvas');c.width=Math.round(W0*k);c.height=Math.round(H0*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(c0,0,0,c.width,c.height);
+ return c.toDataURL('image/jpeg',.82)}
+async function pdfPageImgs(pg,vp){const out=[];let ops;try{ops=await pg.getOperatorList()}catch(e){return out}
+ const O=pdfjsLib.OPS;let m=[1,0,0,1,0,0];const st=[];const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
+ for(let i=0;i<ops.fnArray.length&&out.length<40;i++){const fn=ops.fnArray[i],a=ops.argsArray[i];
+  if(fn===O.save)st.push(m.slice());else if(fn===O.restore)m=st.pop()||m;else if(fn===O.transform)m=mul(m,a);
+  else if(fn===O.paintImageXObject||fn===O.paintInlineImageXObject||fn===O.paintJpegXObject){
+   const w=Math.hypot(m[0],m[1]),h=Math.hypot(m[2],m[3]);if(w<vp.width*.15||h<vp.height*.06)continue;
+   const y0=m[5],y1=m[5]+m[3]+m[1];const top=Math.max(y0,y1,m[5]+m[3]),bot=Math.min(y0,m[5]+m[3]);
+   const o=fn===O.paintInlineImageXObject?a[0]:await pdfObj(pg,a[0]);let url=null;try{url=pdfImgUrl(o)}catch(e){}
+   if(url)out.push({img:url,y:top,bot,full:w>vp.width*.8&&h>vp.height*.8})}}
+ return out}
 async function pdfReflow(){if(!B?.pdf||!M)return;const src=M;
  if(src.textVer){const t=(await allMeta()).find(x=>x.id===src.textVer);if(t){closeBook();openBook(t);return}}
- const pdf=B.pdf,n=pdf.numPages,pages=[];let chars=0;
+ const pdf=B.pdf,n=pdf.numPages,pages=[];let chars=0,nImg=0;
  try{for(let i=1;i<=n;i++){if(i===1||i%4===0)busy(true,`正在转为文字版 · ${i} / ${n} 页`);const pg=await pdf.getPage(i),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent();
   const lines=[];for(const it of tc.items){if(!it.str||!it.transform)continue;const x=it.transform[4],y=it.transform[5],h=Math.abs(it.transform[3])||Math.abs(it.transform[0])||it.height||10;
    let L=null;for(const l of lines)if(Math.abs(l.y-y)<Math.max(l.h,h)*.5){L=l;break}if(!L){L={y,h,parts:[]};lines.push(L)}L.parts.push({x,w:it.width||0,s:it.str,h});if(h>L.h)L.h=h}
   for(const L of lines){L.parts.sort((a,b)=>a.x-b.x);let t='',end=null;for(const q of L.parts){if(end!==null&&q.x-end>q.h*.22&&/[A-Za-z0-9,.;:!?)'"]$/.test(t)&&/^[A-Za-z0-9("']/.test(q.s))t+=' ';t+=q.s;end=q.x+q.w}L.t=t.replace(/\s+/g,' ').trim();L.x=L.parts[0].x;L.x2=end}
-  const ls=lines.filter(l=>l.t).sort((a,b)=>b.y-a.y);chars+=ls.reduce((a,l)=>a+l.t.length,0);pages.push({ls,H:vp.height,W:vp.width})}}
+  const ls=lines.filter(l=>l.t).sort((a,b)=>b.y-a.y);chars+=ls.reduce((a,l)=>a+l.t.length,0);const ims=await pdfPageImgs(pg,vp);nImg+=ims.length;pages.push({ls,ims,H:vp.height,W:vp.width})}}
  catch(e){busy(false);toast('转码中断：'+e.message);return}
  if(chars<n*15){busy(false);toast('这本 PDF 多是扫描的图片，没有可提取的文字');return}
  busy(true,'正在整理段落与章节…');await new Promise(r=>setTimeout(r,30));
@@ -1633,7 +1702,8 @@ async function pdfReflow(){if(!B?.pdf||!M)return;const src=M;
  pages.forEach((p,pi)=>{const xs=p.ls.filter(l=>Math.abs(l.h-hMed)<hMed*.2).map(l=>l.x).sort((a,b)=>a-b),left=xs[Math.floor(xs.length*.1)]??0;
   const x2=p.ls.map(l=>l.x2).sort((a,b)=>a-b),right=x2[Math.floor(x2.length*.9)]??p.W;
   const gaps=[];for(let i=1;i<p.ls.length;i++)gaps.push(p.ls[i-1].y-p.ls[i].y);gaps.sort((a,b)=>a-b);const gMed=gaps[Math.floor(gaps.length/2)]||hMed*1.5;
-  p.ls.forEach((l,li)=>{const prev=li?p.ls[li-1]:null;
+  const seq=[...p.ls,...(p.ims||[]).filter(im=>!(im.full&&p.ls.length>3))].sort((a,b)=>b.y-a.y);let ti=-1;
+  seq.forEach(l=>{if(l.img){flush();paras.push({t:'',img:l.img,page:pi});return}ti++;const li=ti,prev=li?p.ls[li-1]:null;
    if(l.h>hMed*1.22&&l.t.length<=40){flush();paras.push({t:l.t,head:true,page:pi});return}
    const indent=l.x-left>hMed*1.2&&l.x-left<p.W*.3,gap=prev?prev.y-l.y:0;
    const prevShort=cur&&cur.x2<right-hMed*1.5&&/[。！？!?.」』”"：:）)]$/.test(cur.t);
@@ -1647,7 +1717,7 @@ async function pdfReflow(){if(!B?.pdf||!M)return;const src=M;
   if(mk.length>=2){if(mk[0]>0)chs.push({title:'卷首',ps:paras.slice(0,mk[0])});mk.forEach((k,j)=>chs.push({title:paras[k].t,ps:paras.slice(k+1,j+1<mk.length?mk[j+1]:paras.length)}))}
   else{let ps=[],c=0;for(const x of paras){ps.push(x);c+=x.t.length;if(c>8000&&!x.head){chs.push({title:`第 ${chs.length+1} 部分`,ps});ps=[];c=0}}if(ps.length)chs.push({title:`第 ${chs.length+1} 部分`,ps})}}
  const title=`${src.title}（文字版）`,curPage=ch;let at=0;chs.forEach((c,i)=>{if(c.ps[0]&&c.ps[0].page<=curPage)at=i});
- const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title></head><body>`+chs.map(c=>`<h2>${esc(c.title)}</h2>`+c.ps.map(x=>x.head?(x.t===c.title?'':`<h3>${esc(x.t)}</h3>`):`<p>${esc(x.t)}</p>`).join('')).join('')+'</body></html>';
+ const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title></head><body>`+chs.map(c=>`<h2>${esc(c.title)}</h2>`+c.ps.map(x=>x.img?`<p><img src="${x.img}" alt=""></p>`:x.head?(x.t===c.title?'':`<h3>${esc(x.t)}</h3>`):`<p>${esc(x.t)}</p>`).join('')).join('')+'</body></html>';
  busy(false);
  const m=await importFiles([new File([html],`${title}.html`,{type:'text/html'})],{silent:true});if(!m){toast('转码没有成功');return}
  m.author=src.author||'';m.from=src.id;if((src.tags||[]).length){m.tags=[...src.tags];m.tagsT=Date.now()}await putMeta(m);queuePush(m,500);
