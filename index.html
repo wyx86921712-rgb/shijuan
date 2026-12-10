@@ -872,8 +872,8 @@ addEventListener('drop',async e=>{e.preventDefault();dragN=0;$('#drop').classLis
  if(fl.length)importFiles(fl)});
 /* ---------- 收整个文件夹：按钮选文件夹，或把文件夹拖进来；子文件夹一并找 ---------- */
 const IOSDEV=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-if(IOSDEV||!('webkitdirectory' in document.createElement('input')))$('#dirTip').textContent='iPhone 上可在「文件」App 里长按文件夹选「压缩」，再把 zip 收进来。';
-$('#bDir').onclick=()=>$('#dir').click();
+{const bd=$('#bDir'),tip=$('#dirTip');if(bd)bd.onclick=()=>$('#dir').click();
+ if(tip&&(IOSDEV||!('webkitdirectory' in document.createElement('input'))))tip.textContent=IOSDEV?'iPhone 上可在「文件」App 里长按文件夹选「压缩」，再把 zip 收进来。':'可把整个文件夹压成 zip 再收进来。'}
 $('#dir').onchange=e=>{importFolder([...e.target.files].map(f=>({f,p:f.webkitRelativePath||f.name})));e.target.value=''};
 async function walkEntries(ents,out){for(const en of ents){if(out.length>5000)return;
  if(en.isFile){if(arcJunk(en.fullPath.slice(1))||!ARC_RE.test(en.name))continue;try{out.push({f:await new Promise((res,rej)=>en.file(res,rej)),p:en.fullPath.slice(1)})}catch(e){}}
