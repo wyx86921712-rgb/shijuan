@@ -464,7 +464,7 @@ html.mac.inapp .chrome.top{padding-left:84px}
 
 <script>
 let SAFE=false;try{const n=+(localStorage.getItem('shijuan.bootFail')||0);SAFE=n>=2;localStorage.setItem('shijuan.bootFail',String(n+1));setTimeout(()=>{try{localStorage.setItem('shijuan.bootFail','0')}catch(e){}},12000)}catch(e){}
-const BUILD='12-10 22:55';
+const BUILD='12-10 23:10';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_STANDALONE?'拾卷独立版':window.claude?'拾卷 · Claude 版':'拾卷网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
@@ -1730,8 +1730,31 @@ async function pdfPageImgs(pg,vp){let ops;try{ops=await pg.getOperatorList()}cat
    if(sw<20||sh<20)continue;const d=document.createElement('canvas');d.width=sw;d.height=sh;d.getContext('2d').drawImage(c,sx,sy,sw,sh,0,0,sw,sh);out.push({img:d.toDataURL('image/jpeg',.82),y:r.y1,full:r.full});freeCanvas(d)}}
  catch(e){}finally{freeCanvas(c)}
  return out}
+/* 文字识别（OCR）：扫描版 PDF 逐页渲染成图片再认字。识别结果按页存下，中途停下或被关掉，下次接着认 */
+const TRAD_ONLY='們這說國來時會為書學問門開關見長話個麼與無對發經過還實點體從後現東車馬鳥魚貝見頁風飛龍',SIMP_ONLY='们这说国来时会为书学问门开关见长话个么与无对发经过还实点体从后现东车马鸟鱼贝见页风飞龙';
+const tradish=t=>{let a=0,b=0;for(const ch of t){if(TRAD_ONLY.includes(ch))a++;else if(SIMP_ONLY.includes(ch))b++}return a>b};
+const FW={',':'，','!':'！','?':'？',';':'；',':':'：','(':'（',')':'）'};
+const cleanOcr=t=>String(t||'').replace(/\s+/g,' ').replace(/([⺀-鿿＀-￯　-〿]) (?=[⺀-鿿＀-￯　-〿])/g,'$1')
+ .replace(/([一-鿿]) ?([,!?;:)]) ?/g,(x,a,b)=>a+FW[b]).replace(/ ?([,!?;:(]) ?([一-鿿])/g,(x,a,b)=>FW[a]+b).trim();
+const ocrLang=t=>{const cjk=(t.match(/[一-鿿]/g)||[]).length,lat=(t.match(/[A-Za-z]/g)||[]).length;return !cjk&&lat?'eng':tradish(t)?'chi_tra':'chi_sim'};
+async function runOcr(pdf,list,src,langs){const base=new URL('vendor/tesseract/',location.href).href;
+ IMP.stop=false;$('#busyStop').hidden=false;busy(true,'正在准备文字识别（第一次要下载约 6 MB 的识别组件）…');
+ await loadScript(base+'tesseract.min.js');let wl=null;try{wl=await navigator.wakeLock?.request('screen')}catch(e){}
+ let worker=null,done=0;const t0=Date.now();let fresh=0;
+ try{worker=await Tesseract.createWorker(langs.split('+'),1,{workerPath:base+'worker.min.js',corePath:base+'core',langPath:base+'lang',logger:()=>{}});
+  for(const p of list){if(IMP.stop)break;const key=`ocr2|${langs}|${src.key||src.id}|${p.idx}`;let rec=await trGet(key).catch(()=>null);
+   if(!rec){const eta=fresh?Math.round((Date.now()-t0)/fresh*(list.length-done)/60000):null;
+    busy(true,`正在识别第 ${p.idx} 页 · ${done+1} / ${list.length}${eta!=null?` · 约剩 ${eta<1?'不到 1':eta} 分钟`:''}`);
+    const pg=await pdf.getPage(p.idx),vp=pg.getViewport({scale:1}),k=Math.min(3,1600/vp.width),v2=pg.getViewport({scale:k}),c=document.createElement('canvas');c.width=Math.ceil(v2.width);c.height=Math.ceil(v2.height);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:v2}).promise;try{pg.cleanup()}catch(e){}
+    const {data}=await worker.recognize(c,{},{blocks:true});freeCanvas(c);const ls=[];
+    for(const b of data.blocks||[])for(const pa of b.paragraphs||[])for(const ln of pa.lines||[]){const t=cleanOcr(ln.text);if(!t)continue;const bb=ln.bbox;ls.push({t,x:bb.x0/k,x2:bb.x1/k,y:vp.height-bb.y1/k,h:Math.max(4,(bb.y1-bb.y0)/k*.8)})}
+    rec={id:key,ls};await trPut(rec).catch(()=>{});fresh++}
+   p.ls=rec.ls.slice().sort((a,b)=>b.y-a.y);p.ims=[];p.ocr=false;done++}}
+ finally{try{await worker?.terminate()}catch(e){}try{wl?.release()}catch(e){}$('#busyStop').hidden=true}
+ return done}
 async function pdfReflow(){if(!B?.pdf||!M)return;const src=M;
- if(src.textVer){const t=(await allMeta()).find(x=>x.id===src.textVer);if(t){closeBook();openBook(t);return}}
+ let oldVer=null;if(src.textVer){const t=(await allMeta()).find(x=>x.id===src.textVer);if(t){if(!src.ocrLeft||!await ask(`上次文字识别还剩 ${src.ocrLeft} 页没做完。要接着识别吗？已识别的页不用重来。`)){closeBook();openBook(t);return}oldVer=t}}
  const pdf=B.pdf,n=pdf.numPages,pages=[];let chars=0,nImg=0;
  const lim=(pr,ms)=>Promise.race([pr,new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),ms))]);let skipped=0;
  let textOnly=false;try{textOnly=localStorage.getItem('shijuan.convRun')===src.id;localStorage.setItem('shijuan.convRun',src.id)}catch(e){}
@@ -1742,9 +1765,16 @@ async function pdfReflow(){if(!B?.pdf||!M)return;const src=M;
   const lines=[];for(const it of tc.items){if(!it.str||!it.transform)continue;const x=it.transform[4],y=it.transform[5],h=Math.abs(it.transform[3])||Math.abs(it.transform[0])||it.height||10;
    let L=null;for(const l of lines)if(Math.abs(l.y-y)<Math.max(l.h,h)*.5){L=l;break}if(!L){L={y,h,parts:[]};lines.push(L)}L.parts.push({x,w:it.width||0,s:it.str,h});if(h>L.h)L.h=h}
   for(const L of lines){L.parts.sort((a,b)=>a.x-b.x);let t='',end=null;for(const q of L.parts){if(end!==null&&q.x-end>q.h*.22&&/[A-Za-z0-9,.;:!?)'"]$/.test(t)&&/^[A-Za-z0-9("']/.test(q.s))t+=' ';t+=q.s;end=q.x+q.w}L.t=t.replace(/\s+/g,' ').trim();L.x=L.parts[0].x;L.x2=end}
-  const ls=lines.filter(l=>l.t).sort((a,b)=>b.y-a.y);chars+=ls.reduce((a,l)=>a+l.t.length,0);const ims=!textOnly&&nImg<150?await lim(pdfPageImgs(pg,vp),20000).catch(()=>[]):[];try{pg.cleanup()}catch(e){}nImg+=ims.length;pages.push({ls,ims,H:vp.height,W:vp.width})}}
+  const ls=lines.filter(l=>l.t).sort((a,b)=>b.y-a.y);chars+=ls.reduce((a,l)=>a+l.t.length,0);const lowText=ls.reduce((a,l)=>a+l.t.replace(/\s/g,'').length,0)<15;const ims=!lowText&&!textOnly&&nImg<150?await lim(pdfPageImgs(pg,vp),20000).catch(()=>[]):[];try{pg.cleanup()}catch(e){}nImg+=ims.length;{const tx=ls.map(l=>l.t).join(''),pc=tx.replace(/\s/g,'').length,bad=(tx.match(/[\uE000-\uF8FF\uFFFD\u0000-\u0008]/g)||[]).length;pages.push({ls,ims,H:vp.height,W:vp.width,idx:i,ocr:pc<15||bad/Math.max(1,pc)>.3})}}}
  catch(e){convDone();busy(false);$('#busyStop').hidden=true;reportErr(e);toast('转码中断：'+e.message);return}
  convDone();$('#busyStop').hidden=true;if(IMP.stop&&!pages.length){busy(false);toast('已停下');return}
+ let ocrLeft=0;{const need=pages.filter(p=>p.ocr);
+  if(need.length&&!IMP.stop){busy(false);
+   const all=need.length===pages.length,msg=all?`这本 PDF 是扫描的图片（共 ${pages.length} 页），里面没有文字数据，需要用「文字识别」逐页认字。手机上每页要几秒，可随时停下，下次会接着识别。现在开始吗？`:`有 ${need.length} 页是扫描图片或乱码，需要用「文字识别」认字。手机上每页要几秒，可随时停下，下次会接着识别。现在识别这些页吗？`;
+   if(oldVer||await ask(msg)){const tx=src.title+pages.filter(p=>!p.ocr).slice(0,30).map(p=>p.ls.map(l=>l.t).join('')).join('');
+    try{const got=await runOcr(pdf,need,src,ocrLang(tx));ocrLeft=need.length-got}catch(e){busy(false);reportErr(e);{const em=String(e?.message||e||'');toast(/load|载入|fetch|script|network/i.test(em)?'文字识别组件没能载入：请在拾卷独立版里使用，并确保第一次识别时联网':'文字识别出错：'+em.slice(0,80))}return}
+    chars=pages.reduce((a,p)=>a+p.ls.reduce((b,l)=>b+l.t.length,0),0)}else ocrLeft=need.length}
+  for(const p of pages){if(textOnly||nImg>=150||p.ims.length||p.ls.reduce((a,l)=>a+l.t.length,0)>=15||chars<Math.max(1,pages.length)*15)continue;try{const pg=await pdf.getPage(p.idx);const im=await lim(pdfPageImgs(pg,pg.getViewport({scale:1})),20000).catch(()=>[]);p.ims=im;nImg+=im.length;try{pg.cleanup()}catch(e){}}catch(e){}}}
  if(chars<Math.max(1,pages.length)*15){busy(false);toast('这本 PDF 是扫描的图片，里面没有文字可提取。可以用「放大」看页，或在设置里改成上下滚动阅读');return}
  busy(true,'正在整理段落与章节…');await new Promise(r=>setTimeout(r,30));
  const edge=(l,p)=>l.y>p.H*.9||l.y<p.H*.1,norm=t=>t.replace(/\d+/g,'#').replace(/\s+/g,''),cnt={};
@@ -1774,9 +1804,9 @@ async function pdfReflow(){if(!B?.pdf||!M)return;const src=M;
  const title=`${src.title}（文字版）`,curPage=ch;let at=0;chs.forEach((c,i)=>{if(c.ps[0]&&c.ps[0].page<=curPage)at=i});
  const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title></head><body>`+chs.map(c=>`<h2>${esc(c.title)}</h2>`+c.ps.map(x=>x.img?`<p><img src="${x.img}" alt=""></p>`:x.head?(x.t===c.title?'':`<h3>${esc(x.t)}</h3>`):`<p>${esc(x.t)}</p>`).join('')).join('')+'</body></html>';
  busy(false);
- const m=await importFiles([new File([html],`${title}.html`,{type:'text/html'})],{silent:true});if(!m){toast('转码没有成功');return}
+ const stopped=IMP.stop;IMP.stop=false;const m=await importFiles([new File([html],`${title}.html`,{type:'text/html'})],{silent:true});if(!m){toast('转码没有成功');return}
  m.author=src.author||'';m.from=src.id;if((src.tags||[]).length){m.tags=[...src.tags];m.tagsT=Date.now()}await putMeta(m);queuePush(m,500);
- src.textVer=m.id;closeBook();await openBook(m);if(at>0&&B)turn(()=>loadCh(Math.min(at,B.chapters.length-1),{touch:false}));toast(IMP.stop?`已停下：只转了前 ${pages.length} 页，原 PDF 仍在书架上`:`已转为文字版${skipped?`（${skipped} 页读不出，已跳过）`:''}，原 PDF 仍在书架上`)}
+ if(oldVer&&oldVer.id!==m.id){try{await delBook(oldVer.id)}catch(e){}}src.ocrLeft=ocrLeft||0;src.textVer=m.id;try{await putMeta({...src})}catch(e){}closeBook();await openBook(m);if(at>0&&B)turn(()=>loadCh(Math.min(at,B.chapters.length-1),{touch:false}));toast(ocrLeft?`已转好能认出的部分；还有 ${ocrLeft} 页没识别，再点「文字版」可以接着识别`:stopped?`已停下：只转了前 ${pages.length} 页，原 PDF 仍在书架上`:`已转为文字版${skipped?`（${skipped} 页读不出，已跳过）`:''}，原 PDF 仍在书架上`)}
 
 /* ---------- 私密书架：本机私密码，切出即锁 ---------- */
 let PRIV=false,PRIVN=0;
