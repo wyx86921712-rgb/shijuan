@@ -282,7 +282,7 @@ html.mac.inapp .chrome.top{padding-left:84px}
 #bookPop .row2{display:flex;justify-content:space-between;align-items:center}
 #bpDel{color:var(--accent);padding:0 2px}
 #dlgIn{font-size:16px;padding:8px 2px;border:0;border-bottom:1px solid var(--line);background:transparent;color:inherit;border-radius:0}
-#finder,#dups{top:0;right:0;bottom:0;width:min(560px,100vw);padding-top:env(safe-area-inset-top);background:var(--bg);color:var(--ink)}
+#finder,#dups,#impErr{top:0;right:0;bottom:0;width:min(560px,100vw);padding-top:env(safe-area-inset-top);background:var(--bg);color:var(--ink)}
 .fh{display:flex;align-items:center;gap:10px;padding:14px 16px 10px 20px;border-bottom:1px solid var(--line)}
 .fh>b{font-size:17px;letter-spacing:.24em;font-weight:600}
 .ftabs{display:flex;gap:4px;flex:1;overflow-x:auto}.ftabs button{font-size:14px;color:var(--mute);padding:0 11px;border-radius:999px;min-height:36px;white-space:nowrap}
@@ -339,7 +339,7 @@ html.mac.inapp .chrome.top{padding-left:84px}
 #bmCorner:hover,#reader.ui #bmCorner,#bmCorner:focus-visible{opacity:.8}
 #ribbon.on~#bmCorner svg{opacity:0}
 .frb{display:flex;align-items:center;gap:2px;flex:none}.frb .ic{font-size:13px;color:var(--mute)}
-.dg{border:1px solid var(--line);border-radius:14px;padding:4px 16px 12px;margin:14px 0}.dg .fr:last-of-type{border-bottom:0}.dg label{display:flex;gap:12px;align-items:flex-start;flex:1;cursor:pointer}.dg input{width:18px;height:18px;margin-top:3px;accent-color:var(--accent,#b8352a);flex:none}.dg em{font-style:normal;font-size:11.5px;color:var(--accent,#b8352a);border:1px solid currentColor;border-radius:99px;padding:0 7px;margin-left:6px;vertical-align:2px}.dg .acts{display:flex;justify-content:flex-end;padding-top:8px}
+.dg{border:1px solid var(--line);border-radius:14px;padding:4px 16px 12px;margin:14px 0}.dg .fr:last-of-type{border-bottom:0}.dg label{display:flex;gap:12px;align-items:flex-start;flex:1;cursor:pointer}.dg input{width:18px;height:18px;margin-top:3px;accent-color:var(--accent,#b8352a);flex:none}.dg em{display:inline-block;white-space:nowrap;font-style:normal;font-size:11.5px;color:var(--accent,#b8352a);border:1px solid currentColor;border-radius:99px;padding:0 7px;margin-left:6px;vertical-align:2px}.dg .acts{display:flex;justify-content:flex-end;padding-top:8px}
 #finish{left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,92vw);border-radius:10px;padding:34px 30px 24px;gap:6px;background:var(--bg);color:var(--ink);z-index:61;text-align:center;align-items:center}
 #finish .fk{margin:0;font-size:13px;letter-spacing:.3em;color:var(--accent)}
 #finish>b{font-size:26px;line-height:1.3;font-weight:600;margin-top:6px}
@@ -436,6 +436,7 @@ html.mac.inapp .chrome.top{padding-left:84px}
 <section class="panel" id="dlg" role="dialog" aria-modal="true"><p id="dlgMsg"></p><input id="dlgIn" maxlength="12" hidden><div class="acts"><button class="btn ghost" id="dlgNo">罢了</button><button class="btn" id="dlgYes">确定</button></div></section>
 <div id="toast" role="status"></div>
 <div id="selBar" hidden><span id="selHl"><button class="dot" data-c="0" aria-label="黄色划线"><i style="background:#ecc94b"></i></button><button class="dot" data-c="1" aria-label="绿色划线"><i style="background:#8cc274"></i></button><button class="dot" data-c="2" aria-label="蓝色划线"><i style="background:#6fa3d6"></i></button><button class="dot" data-c="3" aria-label="红色划线"><i style="background:#de7565"></i></button><span class="sep"></span><button data-a="note">笔记</button></span><span id="selAi"><button data-a="tr">译</button><button data-a="ex">释义</button><button data-a="word">生词</button></span></div>
+<section class="panel" id="impErr" aria-label="没收进来的书"><div class="fh"><b style="flex:1">没收进来的书</b><button class="ic" id="ieClose">关闭</button></div><div class="fb" id="ieBody"></div></section>
 <section class="panel" id="dups" aria-label="查重"><div class="fh"><b style="flex:1">查重</b><button class="ic" id="dClose">关闭</button></div><div class="fb" id="dBody"></div></section>
 <section class="panel" id="finder" aria-label="找书"><div class="fh"><b>找书</b><div class="ftabs"><button data-ft="search">搜书</button><button data-ft="url">网址收书</button><button data-ft="src">书源</button></div><button class="ic" id="fClose">关闭</button></div><div class="fb" id="fBody"></div></section>
 <section class="panel" id="finish" role="dialog" aria-label="读完了"><p class="fk">读完了</p><b id="fnT"></b><p class="stat" id="fnA"></p><div class="fns" id="fnS"></div><p class="fnr" id="fnR"></p><div class="acts"><button class="btn ghost" id="fnRev">写一句读后感</button><button class="btn" id="fnBack">回到书架</button></div></section>
@@ -446,8 +447,8 @@ html.mac.inapp .chrome.top{padding-left:84px}
 <div id="busy"><i></i><span id="busyT">正在装帧…</span></div>
 
 <script>
-const BUILD='12-10 21:29';
-const ERRS=[];function reportErr(e){const m=String(e&&(e.message||e.reason&&e.reason.message||e.reason)||e).slice(0,160);console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
+const BUILD='12-10 21:55';
+const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_STANDALONE?'拾卷独立版':window.claude?'拾卷 · Claude 版':'拾卷网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
 {
@@ -527,7 +528,8 @@ const BAD='script,style,link,meta,iframe,object,embed,form,input,button,textarea
 function clean(box){
  box.querySelectorAll(BAD).forEach(e=>e.remove());
  for(const el of box.querySelectorAll('*')){for(const a of [...el.attributes]){const n=a.name.toLowerCase();
-  if(n.startsWith('on')||['style','class','width','height','align','bgcolor','color','face','size','background'].includes(n))el.removeAttribute(a.name);
+  const svgSize=(n==='width'||n==='height')&&el.namespaceURI==='http://www.w3.org/2000/svg';
+  if(n.startsWith('on')||(!svgSize&&['style','class','width','height','align','bgcolor','color','face','size','background'].includes(n)))el.removeAttribute(a.name);
   else if(n==='id')el.id='x-'+a.value;
   else if(/href$/.test(n)&&/^\s*(javascript|data):/i.test(a.value))el.removeAttribute(a.name)}}
  box.querySelectorAll('font,center').forEach(f=>f.replaceWith(...f.childNodes));
@@ -838,20 +840,30 @@ async function unpackArchive(f,buf,depth){if(depth>3)return null;const n=f.name.
  if(books.length>500)throw new Error('压缩包里的文件太多了（超过 500 个）');
  const out=[];for(const e of books){busy(true,`正在解压《${f.name}》 ${out.length+1} / ${books.length}…`);out.push(new File([await e.async('uint8array')],leaf(e.name)))}return out}
 
+function impWhy(e){const m=String(e&&(e.message||e.name)||e);
+ if(/quota|QuotaExceeded/i.test(m+(e&&e.name)))return '设备存储空间不够了';
+ if(/NotReadable|I\/O read/i.test(m+(e&&e.name)))return '读不到这个文件（如果在 iCloud 里，先下载到本机）';
+ if(/Corrupted zip|end of central directory|Invalid PDF|InvalidPDF|bad XRef|Unexpected end/i.test(m))return '文件损坏或不完整';
+ if(/password|encrypt/i.test(m))return '文件设了密码';
+ if(/DRM|EXTH.*encrypt|Encrypted/i.test(m))return '有版权保护（DRM），拾卷打不开';
+ return m.slice(0,120)}
+function showImpErr(list){$('#ieBody').innerHTML=`<p class="hint2">下面这些没有收进书架，其他的都收好了。</p>`+list.map(([n,w])=>`<div class="fr"><div><b>${esc(n)}</b><small>${esc(w)}</small></div></div>`).join('');openPanel('#impErr')}
+$('#impErr').addEventListener('click',e=>{if(e.target.id==='ieClose')closePanels()});
 /* ---------- 收书 ---------- */
 async function importFiles(list,opt={}){
  const fs=[...list];if(!fs.length)return null;
- busy(true);const st=opt.stat||{ok:0,dup:0};let lastM=null;const metas=await allMeta();
+ busy(true);const st=opt.stat||{ok:0,dup:0,fail:[]};const many=fs.length>1||!!opt.inner;let lastM=null;const metas=await allMeta();
  for(const f of fs){try{
   busy(true,`正在装帧《${f.name.replace(/\.[\w.]+$/,'')}》…${fs.length>1?`（${fs.indexOf(f)+1} / ${fs.length}）`:''}`);
-  const buf=await f.arrayBuffer();
+  if(!f.size){st.fail.push([f.name,'是空文件']);continue}
+  let buf;try{buf=await f.arrayBuffer()}catch(e){st.fail.push([f.name,'读不到这个文件（如果在 iCloud 里，先在「文件」App 里点开下载好再收）']);continue}
   const zb=await isBackup(buf).catch(()=>false);if(zb){busy(false);await restoreBackup(zb);continue}
   const arc=await unpackArchive(f,buf,opt.depth||0);
-  if(arc){if(!arc.length){toast(`压缩包《${f.name}》里没有认得的书`);continue}
-   const m=await importFiles(arc,{fromLib:opt.fromLib,silent:true,inner:true,stat:st,depth:(opt.depth||0)+1});if(m)lastM=m;busy(true);continue}
+  if(arc){if(!arc.length){st.fail.push([f.name,'压缩包里没有认得的书']);continue}
+   const m=await importFiles(arc.map(x=>{x.from=f.name;return x}),{fromLib:opt.fromLib,silent:true,inner:true,stat:st,depth:(opt.depth||0)+1});if(m)lastM=m;busy(true);continue}
   const key=fp(buf);
   const dup=metas.find(m=>m.key===key);if(dup){st.dup++;if(!opt.silent)toast(`《${dup.title}》已在架上`);lastM=lastM||dup;continue}
-  const type=await kindOf(f.name,buf);if(!type){toast(`《${f.name}》这种格式还认不得`);continue}
+  const type=await kindOf(f.name,buf);if(!type){st.fail.push([f.name,'这种格式还认不得']);continue}
   const base=f.name.replace(/\.(fb2\.zip|[\w]+)$/i,'');
   const b=await parseAny(type,buf,base);
   let title=b.title||base,author=b.author||'';
@@ -859,12 +871,13 @@ async function importFiles(list,opt={}){
   const m={id:'b'+hash(f.name+f.size+key),key,type,title,author,added:Date.now(),last:0,pos:{ch:0,frac:0},posT:0,bms:[],secs:0,nch:b.chapters.length,cover:b.cover||null};
   const r=SY.remote.get(key);if(r)merge(m,r,false);
   await putFile({id:m.id,buf});await putMeta(m);if(m.id!=='sample'&&metas.some(x=>{if(x.id==='sample'||!dupT(x.title)||dupT(x.title)!==dupT(m.title))return false;const a=dupA(x.author),b=dupA(m.author);return !a||!b||a===b||a.includes(b)||b.includes(a)}))st.same=(st.same||0)+1;metas.push(m);st.ok++;lastM=m;queuePush(m);queueUpload(m);wantDone(m.title);if(!opt.fromLib)libCopy(f.name,buf);
- }catch(e){console.error(e);toast(`《${f.name}》未能打开：${e.message}`)}}
+ }catch(e){console.error(e);const why=impWhy(e);if(many)st.fail.push([(f.from?f.from+' › ':'')+f.name,why]);else toast(`《${f.name}》未能打开：${why}`)}}
  if(opt.inner)return lastM;
+ if(st.fail.length)setTimeout(()=>toast(`有 ${st.fail.length} 个文件没收进来`,'看看',()=>showImpErr(st.fail)),st.same?5600:2600);
  if(st.same)setTimeout(()=>toast(`架上已有同名的书（${st.same} 本），可以查重整理`,'查重',()=>{openPanel('#dups');renderDups()}),2800);
- busy(false);const ok=st.ok;if(opt.open&&lastM){renderShelf();openBook(lastM);return lastM}if(ok>1&&st.dup){toast(`已收入 ${ok} 本，另有 ${st.dup} 本已在架上`);renderShelf();return lastM}if(!ok&&st.dup>1){toast(`这 ${st.dup} 本都已在架上`);renderShelf();return lastM}if(ok)toast(ok===1?(lastM.posT?`《${lastM.title}》已入架，接上了他处的进度`:`《${lastM.title}》已收入书架`):`已收入 ${ok} 本`);renderShelf();return lastM
+ busy(false);const ok=st.ok;if(opt.open&&lastM){renderShelf();openBook(lastM);return lastM}if(ok&&st.dup){toast(`已收入 ${ok} 本，另有 ${st.dup} 本已在架上`);renderShelf();return lastM}if(!ok&&st.dup>1){toast(`这 ${st.dup} 本都已在架上`);renderShelf();return lastM}if(ok)toast(ok===1?(lastM.posT?`《${lastM.title}》已入架，接上了他处的进度`:`《${lastM.title}》已收入书架`):`已收入 ${ok} 本`);renderShelf();return lastM
 }
-$('#file').onchange=e=>{importFiles(e.target.files);e.target.value=''};
+$('#file').onchange=async e=>{const inp=e.target;try{await importFiles([...inp.files])}finally{inp.value=''}};
 $('label[for=file]').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#file').click()}};
 let dragN=0;
 addEventListener('dragenter',e=>{if([...(e.dataTransfer?.types||[])].includes('Files')){dragN++;$('#drop').classList.add('on')}});
@@ -878,7 +891,7 @@ addEventListener('drop',async e=>{e.preventDefault();dragN=0;$('#drop').classLis
 const IOSDEV=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 {const bd=$('#bDir'),tip=$('#dirTip');if(bd)bd.onclick=()=>$('#dir').click();
  if(tip&&(IOSDEV||!('webkitdirectory' in document.createElement('input'))))tip.textContent=IOSDEV?'iPhone 上可在「文件」App 里长按文件夹选「压缩」，再把 zip 收进来。':'可把整个文件夹压成 zip 再收进来。'}
-$('#dir').onchange=e=>{importFolder([...e.target.files].map(f=>({f,p:f.webkitRelativePath||f.name})));e.target.value=''};
+$('#dir').onchange=async e=>{const inp=e.target;try{await importFolder([...inp.files].map(f=>({f,p:f.webkitRelativePath||f.name})))}finally{inp.value=''}};
 async function walkEntries(ents,out){for(const en of ents){if(out.length>5000)return;
  if(en.isFile){if(arcJunk(en.fullPath.slice(1))||!ARC_RE.test(en.name))continue;try{out.push({f:await new Promise((res,rej)=>en.file(res,rej)),p:en.fullPath.slice(1)})}catch(e){}}
  else if(en.isDirectory){const rd=en.createReader();let batch;do{batch=await new Promise((res,rej)=>rd.readEntries(res,rej));await walkEntries(batch,out)}while(batch.length)}}}
@@ -886,7 +899,7 @@ async function importFolder(list){
  const fs=list.filter(({f,p})=>!arcJunk(p)&&!/(^|\/)[^/]*_files\//.test(p)&&ARC_RE.test(f.name)&&f.size>0).sort((a,b)=>a.p.localeCompare(b.p,'zh',{numeric:true})).map(x=>x.f);
  if(!fs.length){toast(list.length?'这个文件夹里没有认得的书':'文件夹是空的');return}
  if(fs.length>300&&!await ask(`这个文件夹里有 ${fs.length} 个书文件，全部收下要一会儿。继续吗？`))return;
- importFiles(fs)}
+ return importFiles(fs)}
 
 /* ---------- 同步：进度、书签、读书时长（每人私有） ---------- */
 const SY={col:null,remote:new Map(),ready:false,timers:{},chains:{},tick:0};
@@ -1041,7 +1054,9 @@ async function openBook(m){
   R.classList.add('on');R.classList.remove('ui');document.body.style.overflow='hidden';
   $('#rhBook').textContent=m.title;$('#cTitle').textContent=m.title;$('#dTitle').textContent=m.title;$('#dAuthor').textContent=m.author||'';
 
-  applyLook();await loadCh(Math.min(M.pos?.ch||0,B.chapters.length-1),{frac:M.pos?.frac||0,touch:false});
+  let c0=Math.min(M.pos?.ch||0,B.chapters.length-1);
+  if(!B.fixed&&!M.posT&&!c0&&!(+M.pos?.frac)){for(let k=0;k<Math.min(3,B.chapters.length-1);k++){let h='';const tmp=[];try{h=await B.chapters[k].html(tmp)}catch(e){break}finally{tmp.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}})}const d=new DOMParser().parseFromString(String(h||''),'text/html');if(d.body.textContent.trim()||d.querySelector('img,svg,image,video'))break;c0=k+1}}
+  applyLook();await loadCh(c0,{frac:c0===(M.pos?.ch||0)?(M.pos?.frac||0):0,touch:false});
   M.last=Date.now();save();wake();
   if(m.type==='pdf'&&!m.textVer&&!m.convHint){m.convHint=1;save();setTimeout(()=>{if(M===m)toast('PDF 字小难读？可以转为文字版，自由排版','转为文字版',pdfReflow)},900)}
   if((M.posT||0)>before&&before)toast('已接上他处的进度');
@@ -1150,6 +1165,7 @@ let wt=0;view.addEventListener('wheel',e=>{if(sc())return;
  e.preventDefault();const now=Date.now();if(now-wt<380||Math.abs(e.deltaY)+Math.abs(e.deltaX)<8)return;wt=now;turn((e.deltaY||e.deltaX)>0?next:prev)},{passive:false});
 addEventListener('keydown',e=>{
  if(e.key==='Escape'){if($('#dlg').classList.contains('on'))$('#dlgNo').click();else if($('.panel.on'))closePanels();else if(R.classList.contains('ui')){R.classList.remove('ui');quiet()}else if(R.classList.contains('on'))closeBook();return}
+ if(R.classList.contains('on')&&$('#finish.on')&&/^(ArrowLeft|ArrowUp|PageUp)$/.test(e.key)&&!isV()){e.preventDefault();closePanels();turn(prev);return}
  if(!R.classList.contains('on')||$('.panel.on')||/INPUT|TEXTAREA/.test(document.activeElement?.tagName))return;
  const k=e.key;let f=null;
  if(k==='ArrowRight')f=isV()?prev:next;else if(k==='ArrowLeft')f=isV()?next:prev;
@@ -1832,7 +1848,7 @@ async function restoreBackup(z){let man;try{man=JSON.parse(await z.file('shijuan
  busy(false);toast(`已恢复：新增 ${nb} 本，合并 ${nm} 本`);renderShelf();uploadAll()}
 /* ---------- 查重：同一本书收了几份（不同格式、不同版本的文件），挑一份留下 ---------- */
 const DUP_FMT={epub:6,mobi:5,docx:4,fb2:4,pdf:3,html:3,md:2,cbz:3,txt:1};
-const dupT=t=>String(t||'').normalize('NFKC').toLowerCase().replace(/[《》〈〉「」『』“”"'‘’]/g,'').replace(/[（(\[【][^）)\]】]{0,24}[）)\]】]/g,'')
+const dupT=t=>String(t||'').normalize('NFKC').toLowerCase().replace(/[《》〈〉「」『』“”"'‘’]/g,'').replace(/[（(\[【]([^）)\]】]{0,24})[）)\]】]/g,(x,y)=>/[上中下一二三四五六七八九十百零〇\d]|卷|册|部|集|篇|季|vol|part|book/i.test(y)?y:'')
  .replace(/(全本|全集|足本|精校版?|校对版|完整版|典藏版|修订版|最新版|无删减|未删节|txt|epub|mobi|azw3|pdf|电子书|下载)/g,'').replace(/[\s\-_—·.,，。:：;；!！?？、~～|/\\]+/g,'');
 const dupA=a=>String(a||'').normalize('NFKC').toLowerCase().replace(/[\s.,·・()（）\d\-]+/g,'').replace(/(著|撰|编|译|等)$/g,'');
 const dupPct=m=>m.nch?Math.min(100,Math.round(((m.pos?.ch||0)+(+m.pos?.frac||0))/m.nch*100)):0;
