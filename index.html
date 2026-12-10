@@ -11,6 +11,8 @@
 <link rel="apple-touch-icon" href="icon-512.png">
 <meta name="theme-color" content="#f6f4ef">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="拾卷">
 <style>
 /* VOICE  克制、安静、留白：东方的意境，世界通行的版式秩序
@@ -25,6 +27,8 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
+html.reading,html.reading body{overscroll-behavior:none;overflow:hidden}
+#reader{overscroll-behavior:none;touch-action:none}#reader .panel,#reader #sheet{touch-action:pan-y}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Serif SC","Noto Serif CJK SC","Source Han Serif SC","Songti SC","SimSun",serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
 ::selection{background:#b8352a2e}
 button,input{font:inherit;color:inherit}
@@ -110,7 +114,7 @@ button:focus-visible,input:focus-visible,label:focus-visible{outline:2px solid v
 .run span{overflow:hidden;text-overflow:ellipsis}.run span:last-child{text-align:right}.run span:nth-child(2){text-align:center;color:#b8352a}
 .run.foot{height:calc(40px + env(safe-area-inset-bottom));padding:0 max(5vw,20px) env(safe-area-inset-bottom);letter-spacing:.06em}
 #ftPg{font-family:"EB Garamond",serif;font-size:15px;color:var(--pink)!important;letter-spacing:.04em}
-#view{position:relative;flex:1;overflow:hidden;touch-action:pan-y pinch-zoom;max-width:1280px;width:100%;margin:0 auto}
+#view{position:relative;flex:1;overflow:hidden;touch-action:none;max-width:1280px;width:100%;margin:0 auto}
 #gutter{position:absolute;left:50%;top:calc(40px + env(safe-area-inset-top));bottom:calc(40px + env(safe-area-inset-bottom));width:1px;transform:translateX(-50%);pointer-events:none;background:linear-gradient(#0000,var(--pline) 12%,var(--pline) 88%,#0000);display:none}
 #reader.spread #gutter{display:block}
 #flow{font-size:var(--fs);line-height:var(--lh);text-align:justify;orphans:2;widows:2;overflow-wrap:break-word;font-kerning:normal}
@@ -248,7 +252,7 @@ mark.hl{color:inherit;border-radius:2px;cursor:pointer;padding:.05em 0}
 .list .hlrow{border-left:3px solid var(--c);margin:6px 0}
 .list .hlrow em{font-style:normal;display:block;margin-top:4px;font-size:14px}
 .tabs button{letter-spacing:.08em!important;font-size:13.5px!important;min-width:0;padding:0 2px}
-#view.scroll{overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:var(--pline) transparent}
+#view.scroll{touch-action:pan-y;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:var(--pline) transparent}
 #view.scroll #flow{margin:0 auto}
 #endcard{display:none;text-align:center;padding:8px 20px 42vh;color:var(--pmute)}
 #view.scroll #endcard{display:block}
@@ -458,7 +462,7 @@ html.mac.inapp .chrome.top{padding-left:84px}
 <div id="busy"><i></i><span id="busyT">正在装帧…</span><button class="btn ghost" id="busyStop" hidden style="justify-self:center;letter-spacing:.1em">停下</button></div>
 
 <script>
-const BUILD='12-10 22:17';
+const BUILD='12-10 22:21';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_STANDALONE?'拾卷独立版':window.claude?'拾卷 · Claude 版':'拾卷网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
@@ -1079,7 +1083,7 @@ async function openBook(m){
    B=await parseAny(m.type,f.buf,m.title)}
   M=m;M.nch=B.chapters.length;$('#bConv').hidden=m.type!=='pdf';$('#bZoom').hidden=!B.fixed;$('#bConv').textContent=m.textVer?'文字版':'转文字';$('#bTts').hidden=!!B.fixed;
   const r=SY.remote.get(M.key);const before=M.posT||0;if(r)merge(M,r,false);
-  R.classList.add('on');R.classList.remove('ui');document.body.style.overflow='hidden';
+  R.classList.add('on');R.classList.remove('ui');document.body.style.overflow='hidden';document.documentElement.classList.add('reading');
   $('#rhBook').textContent=m.title;$('#cTitle').textContent=m.title;$('#dTitle').textContent=m.title;$('#dAuthor').textContent=m.author||'';
 
   let c0=Math.min(M.pos?.ch||0,B.chapters.length-1);
@@ -1123,10 +1127,17 @@ function ivClamp(){const W=innerWidth,H=innerHeight,w=IV.w*IV.s,h=IV.h*IV.s;IV.x
  iv.addEventListener('pointerup',up);iv.addEventListener('pointercancel',up);
  iv.addEventListener('wheel',e=>{e.preventDefault();ivZoomAt(e.clientX,e.clientY,IV.s*(e.deltaY<0?1.15:1/1.15))},{passive:false});
  $('#ivX').onclick=closeIv;$('#bZoom').onclick=()=>{R.classList.remove('ui');zoomPage()};addEventListener('resize',()=>{if($('#iv').classList.contains('on'))ivFit()})}
-function closeBook(){closeIv();if(trCtl){trCtl.abort();trCtl=null}trStat('');selBar.hidden=true;selPop.hidden=true;hlPop.hidden=true;ttsStop();if(M){save();queuePush(M,0)}R.classList.remove('on','quiet','ui');clearTimeout(qT);closePanels();document.body.style.overflow='';urls.forEach(u=>URL.revokeObjectURL(u));urls=[];flow.querySelectorAll('.sec').forEach(dropSec);flow.innerHTML='';B=null;M=null;searchTxt=[];hits=[];renderShelf()}
+function closeBook(){closeIv();if(trCtl){trCtl.abort();trCtl=null}trStat('');selBar.hidden=true;selPop.hidden=true;hlPop.hidden=true;ttsStop();if(M){save();queuePush(M,0)}R.classList.remove('on','quiet','ui');clearTimeout(qT);closePanels();document.body.style.overflow='';document.documentElement.classList.remove('reading');setThemeColor();urls.forEach(u=>URL.revokeObjectURL(u));urls=[];flow.querySelectorAll('.sec').forEach(dropSec);flow.innerHTML='';B=null;M=null;searchTxt=[];hits=[];renderShelf()}
+function setThemeColor(){let m=document.querySelector('meta[name=theme-color]');if(!m){m=document.createElement('meta');m.name='theme-color';document.head.append(m)}m.content=getComputedStyle(R.classList.contains('on')?R:document.body).backgroundColor||'#f6f4ef'}
+/* 读书时拦住 iPhone 的整页回弹与下拉：只有真正能滚动的区域（目录、设置、滚动阅读）才放行 */
+{let ty=0;document.addEventListener('touchstart',e=>{ty=e.touches[0]?.clientY||0},{passive:true});
+ document.addEventListener('touchmove',e=>{if(!R.classList.contains('on')||$('#iv.on'))return;if(e.touches.length>1){e.preventDefault();return}if(String(getSelection()))return;
+  const dy=(e.touches[0]?.clientY||0)-ty;let el=e.target;
+  while(el&&el!==document.body&&el!==document.documentElement){if(el.nodeType===1){const cs=getComputedStyle(el);if(/(auto|scroll)/.test(cs.overflowY)&&el.scrollHeight>el.clientHeight+1){if((dy>0&&el.scrollTop<=0)||(dy<0&&el.scrollTop+el.clientHeight>=el.scrollHeight-1))e.preventDefault();return}}el=el.parentElement}
+  e.preventDefault()},{passive:false})}
 function applyLook(){
  const dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
- R.dataset.skin=S.skin==='auto'?(dark?'ink':'paper'):S.skin;flow.style.fontFamily=FONTS[S.font][1];
+ R.dataset.skin=S.skin==='auto'?(dark?'ink':'paper'):S.skin;requestAnimationFrame(setThemeColor);flow.style.fontFamily=FONTS[S.font][1];
  flow.style.setProperty('--fs',S.size+'px');flow.style.setProperty('--lh',S.lh);flow.classList.toggle('v',isV());flow.classList.toggle('fx',!!B?.fixed);
 }
 function layout(){
@@ -1213,7 +1224,7 @@ let turning=false;const turn=async f=>{if(turning||!B)return;if(tts.on)ttsStop()
 /* 交互：点按、滑动、键盘、滚轮 */
 let sx=0,sy=0,moved=false;
 view.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;moved=false});
-view.addEventListener('pointerup',e=>{const dx=e.clientX-sx,dy=e.clientY-sy;if(!sc()&&Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){moved=true;turn((isV()?dx>0:dx<0)?next:prev)}});
+view.addEventListener('pointerup',e=>{const dx=e.clientX-sx,dy=e.clientY-sy;if(sc()||String(getSelection()))return;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){moved=true;turn((isV()?dx>0:dx<0)?next:prev)}else if(e.pointerType!=='mouse'&&Math.abs(dy)>60&&Math.abs(dy)>Math.abs(dx)*1.3){moved=true;turn(dy<0?next:prev)}});
 view.addEventListener('click',e=>{
  if(e.target.closest('#endcard'))return;
  if(moved)return;{const im=e.target.closest('#flow img');if(im&&!im.classList.contains('pg')&&!im.classList.contains('ico')&&!String(getSelection())){e.preventDefault();e.stopPropagation();openIv(im);return}}const a=e.target.closest('a');
