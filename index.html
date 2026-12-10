@@ -463,7 +463,8 @@ html.mac.inapp .chrome.top{padding-left:84px}
 <div id="busy"><i></i><span id="busyT">正在装帧…</span><button class="btn ghost" id="busyStop" hidden style="justify-self:center;letter-spacing:.1em">停下</button></div>
 
 <script>
-const BUILD='12-10 22:44';
+let SAFE=false;try{const n=+(localStorage.getItem('shijuan.bootFail')||0);SAFE=n>=2;localStorage.setItem('shijuan.bootFail',String(n+1));setTimeout(()=>{try{localStorage.setItem('shijuan.bootFail','0')}catch(e){}},12000)}catch(e){}
+const BUILD='12-10 22:49';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_STANDALONE?'拾卷独立版':window.claude?'拾卷 · Claude 版':'拾卷网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
@@ -885,7 +886,7 @@ async function importFiles(list,opt={}){
   const done=await Promise.race([(async()=>{try{
   if(!f.size){st.fail.push([f.name,'是空文件']);return}
   let buf;try{buf=await f.arrayBuffer()}catch(e){st.fail.push([f.name,'读不到这个文件（如果在 iCloud 里，先在「文件」App 里点开下载好再收）']);return}
-  const zb=await isBackup(buf).catch(()=>false);if(zb){tok.free=true;busy(false);await restoreBackup(zb);return}
+  const zb=/\.zip$/i.test(f.name)?await isBackup(buf).catch(()=>false):false;if(zb){tok.free=true;busy(false);await restoreBackup(zb);return}
   const arc=await unpackArchive(f,buf,opt.depth||0);
   if(arc){tok.free=true;if(!arc.length){st.fail.push([f.name,'压缩包里没有认得的书']);return}
    const m=await importFiles(arc.map(x=>{x.from=f.name;return x}),{fromLib:opt.fromLib,silent:true,inner:true,stat:st,depth:(opt.depth||0)+1});if(m)lastM=m;busy(true);return}
@@ -893,7 +894,7 @@ async function importFiles(list,opt={}){
   const dup=metas.find(m=>m.key===key);if(dup){st.dup++;if(!opt.silent)toast(`《${dup.title}》已在架上`);lastM=lastM||dup;return}
   const type=await kindOf(f.name,buf);if(!type){st.fail.push([f.name,'这种格式还认不得']);return}
   const base=f.name.replace(/\.(fb2\.zip|[\w]+)$/i,'');
-  const b=await parseAny(type,buf,base);
+  const b=await parseAny(type,buf,base);const cov=await shrinkCover(b.cover).catch(()=>null);try{b.pdf?.destroy()}catch(e){}b.cover=cov;
   let title=b.title||base,author=b.author||'';
   if(type==='txt'){const mt=base.match(/^《(.+?)》\s*(?:(?:作者)?[:：_\-—\s]+)?(.*)$/)||base.match(/^(.+?)\s*(?:[_—-]|作者[:：])\s*(.+)$/);if(mt){title=mt[1];author=(mt[2]||'').replace(/^作者[:：]/,'').trim();if(/^(精校|全本|全集|足本|完整|校对|修订|典藏|无删|未删|最新|txt)/i.test(author))author=''}}
   const m={id:'b'+hash(f.name+f.size+key),key,type,title,author,added:Date.now(),last:0,pos:{ch:0,frac:0},posT:0,bms:[],secs:0,nch:b.chapters.length,cover:b.cover||null};
@@ -903,7 +904,7 @@ async function importFiles(list,opt={}){
    new Promise(r=>{IMP.cut=()=>r(false);iv=setInterval(()=>{if(!tok.free&&Date.now()-t0>lim)r(false)},1000)})]);
   clearInterval(iv);IMP.cut=null;
   if(!done){tok.dead=true;st.fail.push([nm,IMP.stop?'按了「停下」，没有收':'处理太久，跳过了（文件太大，或还在 iCloud 里没下载完）'])}
-  await new Promise(r=>setTimeout(r,0))}}
+  await new Promise(r=>setTimeout(r,fs.length>1?40:0))}}
  finally{if(top){$('#busyStop').hidden=true;try{IMP.wl?.release()}catch(e){}IMP.wl=null}}
  if(opt.inner)return lastM;
  if(st.fail.length)setTimeout(()=>toast(`有 ${st.fail.length} 个文件没收进来`,'看看',()=>showImpErr(st.fail)),st.same?5600:2600);
@@ -1006,10 +1007,30 @@ function patSvg(k,h,L){const id='pt'+(++pid);let defs='',body='';
  else if(k===4){defs=`<pattern id="${id}" width="40" height="20" patternUnits="userSpaceOnUse"><path d="M0 20a20 20 0 0 1 40 0M6 20a14 14 0 0 1 28 0M12 20a8 8 0 0 1 16 0M-20 10a20 20 0 0 1 40 0M20 10a20 20 0 0 1 40 0" fill="none" stroke="${L}" stroke-width="1"/></pattern>`;body=`<rect width="300" height="450" fill="url(#${id})"/>`}
  else{defs=`<pattern id="${id}" width="17" height="450" patternUnits="userSpaceOnUse"><path d="M3 0V450" stroke="${L}" stroke-width="1"/><path d="M10 0V450" stroke="${L}" stroke-width="2.6"/></pattern>`;body=`<rect width="300" height="450" fill="url(#${id})"/>`}
  return`<svg viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>${defs}</defs>${body}</svg>`}
+/* 封面只存缩略图（约 300×450，二三十 KB）：原图动辄几 MB，几十本一起解码就会撑爆手机内存 */
+const COV_MAX=90000;
+async function shrinkCover(cv){if(!cv||!cv.buf)return null;if(cv.small||cv.buf.byteLength<=COV_MAX)return{...cv,small:1};
+ const blob=new Blob([cv.buf],{type:cv.type||'image/jpeg'});let bmp=null,img=null,w,h;
+ try{bmp=await createImageBitmap(blob,{resizeWidth:300,resizeQuality:'medium'});w=bmp.width;h=bmp.height}catch(e){bmp=null}
+ if(!bmp){const u=URL.createObjectURL(blob);try{img=new Image();img.decoding='async';img.src=u;await img.decode();const k=Math.min(1,300/img.naturalWidth);w=Math.round(img.naturalWidth*k);h=Math.round(img.naturalHeight*k)}catch(e){URL.revokeObjectURL(u);return null}finally{setTimeout(()=>URL.revokeObjectURL(u),0)}}
+ const c=document.createElement('canvas');c.width=Math.max(1,w);c.height=Math.max(1,Math.min(h,600));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bmp||img,0,0,w,h);try{bmp?.close()}catch(e){}
+ const out=await new Promise(r=>c.toBlob(r,'image/jpeg',.8));freeCanvas(c);if(img)img.src='';
+ return out?{buf:await out.arrayBuffer(),type:'image/jpeg',small:1}:null}
+/* 旧书的大封面逐本缩成缩略图：一次只取一条记录，不把所有封面同时读进内存。安全模式下直接丢掉大封面 */
+let covFixing=false;
+async function fixCovers(drop=false){if(covFixing)return 0;covFixing=true;let n=0;
+ try{const ids=await op('meta','readonly',s=>s.getAllKeys())||[];
+  for(const id of ids){const m=await op('meta','readonly',s=>s.get(id));if(!m||!m.cover?.buf||m.cover.small||m.cover.buf.byteLength<=COV_MAX)continue;
+   if(n===0&&!drop)busy(true,'正在把封面缩成小图，只需一次…');
+   m.cover=drop?null:await shrinkCover(m.cover).catch(()=>null);await putMeta(m);n++;if(covUrl[id]){URL.revokeObjectURL(covUrl[id]);delete covUrl[id]}
+   await new Promise(r=>setTimeout(r,60))}
+  try{localStorage.setItem('shijuan.covV','2')}catch(e){}}
+ catch(e){reportErr(e)}finally{covFixing=false;busy(false)}return n}
 function coverHtml(m,cls=''){
  const t=esc(String(m.title).slice(0,40)),a=esc(m.author||'');
  if(m.ghost)return`<div class="cover ghost ${cls}"><div class="lab"><b>${t}</b><i></i><span>${m.want?'想读':m.asset?'云端 · 点按取回':'他处所读'}</span></div></div>`;
- if(m.cover&&m.cover.buf){covUrl[m.id]=covUrl[m.id]||URL.createObjectURL(new Blob([m.cover.buf],{type:m.cover.type||''}));return`<div class="cover ${cls}"><img alt="" src="${covUrl[m.id]}"></div>`}
+ if(m.cover&&m.cover.buf&&!SAFE&&(m.cover.small||m.cover.buf.byteLength<=COV_MAX)){covUrl[m.id]=covUrl[m.id]||URL.createObjectURL(new Blob([m.cover.buf],{type:m.cover.type||''}));return`<div class="cover ${cls}"><img alt="" loading="lazy" decoding="async" src="${covUrl[m.id]}"></div>`}
+
  const h=parseInt(hash(m.title+'|'+(m.author||'')),36),[bg,ln]=PAL[h%PAL.length];
  return`<div class="cover ${cls}" style="--c:${bg}">${patSvg((h>>>5)%6,h,ln)}<div class="lab"><b>${t}</b><i></i><span>${a||'&#160;'}</span></div></div>`}
 async function renderShelf(){
@@ -1936,7 +1957,7 @@ async function doBackup(auto){
   if(window.claude){toast('这里存不了文件，请在电脑上的拾卷里备份');return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);mark();toast('备份已存进下载文件夹')}
  catch(e){busy(false);if(e?.code==='declined')return;if(!auto)toast(e?.code==='host_unavailable'?'这个 App 里存不了文件，请在浏览器或电脑上备份':'备份没有完成：'+(e?.message||e?.code||''))}}
-async function isBackup(buf){const u=new Uint8Array(buf,0,Math.min(4,buf.byteLength));if(u[0]!==0x50||u[1]!==0x4b)return false;await loadZip();const z=await JSZip.loadAsync(buf);return z.file('shijuan.json')?z:false}
+async function isBackup(buf){const u=new Uint8Array(buf,0,Math.min(4,buf.byteLength));if(u[0]!==0x50||u[1]!==0x4b)return false;{const tail=new TextDecoder('latin1').decode(new Uint8Array(buf,Math.max(0,buf.byteLength-65536)));if(!tail.includes('shijuan.json'))return false}await loadZip();const z=await JSZip.loadAsync(buf);return z.file('shijuan.json')?z:false}
 async function restoreBackup(z){let man;try{man=JSON.parse(await z.file('shijuan.json').async('string'))}catch(e){toast('备份文件读不出来');return}
  if(man.app!=='shijuan'||!Array.isArray(man.books)){toast('这不是拾卷的备份');return}
  if(!await ask(`恢复这份备份？共 ${man.books.length} 本书，备份于 ${new Date(man.at).toLocaleString('zh-CN')}。已有的书会合并：进度取较新的，书签和划线合在一起，不删任何东西。`))return;
@@ -1945,7 +1966,7 @@ async function restoreBackup(z){let man;try{man=JSON.parse(await z.file('shijuan
   const ex=cur.find(m=>m.id===meta.id)||cur.find(m=>m.key&&m.key===meta.key);
   if(ex){merge(ex,{pos:meta.pos,posT:meta.posT,chTitle:meta.chTitle,bms:meta.bms,hls:meta.hls,tags:meta.tags,tagsT:meta.tagsT,asset:meta.asset,secs:{x:ex.secsOther||0}},false);if((meta.secs||0)>(ex.secs||0))ex.secs=meta.secs;await putMeta(ex);queuePush(ex,1500);nm++;continue}
   if(file){const f=z.file(file);if(!f)continue;await putFile({id:meta.id,buf:await f.async('arraybuffer')})}else if(meta.type!=='sample')continue;
-  if(coverFile&&z.file(coverFile))meta.cover={buf:await z.file(coverFile).async('arraybuffer'),type:coverType||''};
+  if(coverFile&&z.file(coverFile))meta.cover=await shrinkCover({buf:await z.file(coverFile).async('arraybuffer'),type:coverType||''}).catch(()=>null);
   await putMeta(meta);queuePush(meta,1500);nb++}}
  catch(e){busy(false);toast('恢复中断：'+e.message);renderShelf();return}
  if(Array.isArray(man.vocab)){VOC=mergeById(VOC,man.vocab);saveVoc()}
@@ -2092,7 +2113,8 @@ async function saveFile(name,blob){try{if(DESK?.fs&&await libReady(true)){const 
 
 /* 启动：给旧书补上同步用的指纹，然后连接云端 */
 (async()=>{
- verLine();
+ verLine();if(SAFE)setTimeout(()=>toast('拾卷上次没能正常打开，这次用安全模式启动（暂不显示封面图）'),800);
+ try{let v='';try{v=localStorage.getItem('shijuan.covV')}catch(e){}if(v!=='2')await fixCovers(SAFE)}catch(e){reportErr(e)}
  try{for(const m of await allMeta()){if(m.key)continue;if(m.id==='sample'){m.key='sample';await putMeta(m);continue}const f=await getFile(m.id);if(f){m.key=fp(f.buf);await putMeta(m)}}}catch(e){reportErr(e)}
  try{await renderShelf()}catch(e){reportErr(e)}
  for(const f of [()=>setSync('local'),initSync,cloudLine,bkLine])try{f()}catch(e){reportErr(e)}
