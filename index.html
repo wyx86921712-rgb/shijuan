@@ -263,7 +263,7 @@ html.inapp .top :is(button,label,input,a),html.inapp .chrome.top button{-webkit-
 html.mac.inapp .top{padding-left:max(5vw,88px);padding-top:16px}
 html.mac.inapp #reader>.run:first-child{padding-left:max(5vw,88px)}
 html.mac.inapp .chrome.top{padding-left:84px}
-#bkLine .ic,#cloudNote .ic{min-height:0;min-width:0;padding:0 2px;font-size:13px;color:inherit}
+#bkLine .ic,#cloudNote .ic,#dirTip .ic{min-height:0;min-width:0;padding:0 2px;font-size:13px;color:inherit}
 .shr{display:flex;gap:14px;align-items:flex-end}.sortb{flex:none}
 .sortb{font-size:13px;color:var(--mute);min-height:36px;letter-spacing:.06em;padding:0 2px}
 .cats{display:flex;gap:6px;margin:-14px 0 28px;padding-bottom:4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,#000 92%,#0000)}.cats::-webkit-scrollbar{display:none}
@@ -369,14 +369,14 @@ html.mac.inapp .chrome.top{padding-left:84px}
 <div id="shelf">
  <header class="top wrap">
   <div class="mark"><span class="seal" aria-hidden="true">拾</span><span>拾卷</span></div>
-  <div class="acts"><span id="sync"><i></i><span>仅存本机</span></span><button class="btn ghost" id="bFind">找书</button><button class="btn ghost" id="bInstall" hidden>安装为应用</button><button class="btn ghost" id="bLib" hidden>书库文件夹</button><label class="btn" for="file" tabindex="0">收书</label><input id="file" type="file" multiple hidden></div>
+  <div class="acts"><span id="sync"><i></i><span>仅存本机</span></span><button class="btn ghost" id="bFind">找书</button><button class="btn ghost" id="bInstall" hidden>安装为应用</button><button class="btn ghost" id="bLib" hidden>书库文件夹</button><label class="btn" for="file" tabindex="0">收书</label><input id="file" type="file" multiple hidden><input id="dir" type="file" webkitdirectory multiple hidden></div>
  </header>
  <div class="wrap"><section class="hero" id="cont"></section><p class="verse" id="poem"></p><section class="dash" id="dash"></section></div>
  <main class="wrap">
   <div class="sh"><h2>书架<small class="num" id="stat"></small></h2><div class="shr"><input class="find" id="find" type="search" placeholder="寻书名或作者" aria-label="寻书"><button class="ic sortb" id="bSort"></button></div></div>
   <div class="cats scroll" id="cats"></div>
   <div class="grid" id="grid"></div>
-  <p class="note">选中文字可划线、记笔记、翻译、查释义、收生词；阅读时点“朗读”可听书。<br>认得 EPUB、PDF、MOBI / AZW3、FB2、CBZ 漫画、Word、网页、Markdown 与 TXT；zip、RAR、7z 压缩包会自动拆开，一次收下里面所有的书；同一本书收了几份，可用下面的「查重」整理。电脑上可把文件直接拖进页面。<br><span id="bkLine"></span><br><span id="cloudNote">进度、书签随你的账号在手机与电脑间同步。</span><br>阅读时点页面中间，在“设置”里可打开对照翻译；选中一句话，也可单独翻译。</p>
+  <p class="note">选中文字可划线、记笔记、翻译、查释义、收生词；阅读时点“朗读”可听书。<br>认得 EPUB、PDF、MOBI / AZW3、FB2、CBZ 漫画、Word、网页、Markdown 与 TXT；zip、RAR、7z 压缩包会自动拆开，一次收下里面所有的书；同一本书收了几份，可用下面的「查重」整理。<span id="dirTip">电脑上可<button class="ic" id="bDir" style="text-decoration:underline">收整个文件夹</button>（连子文件夹一起），也可把文件或文件夹直接拖进页面。</span><br><span id="bkLine"></span><br><span id="cloudNote">进度、书签随你的账号在手机与电脑间同步。</span><br>阅读时点页面中间，在“设置”里可打开对照翻译；选中一句话，也可单独翻译。</p>
  </main>
 </div>
 <div id="drop">放下，书便入架</div>
@@ -839,7 +839,7 @@ async function importFiles(list,opt={}){
  const fs=[...list];if(!fs.length)return null;
  busy(true);const st=opt.stat||{ok:0,dup:0};let lastM=null;const metas=await allMeta();
  for(const f of fs){try{
-  busy(true,`正在装帧《${f.name.replace(/\.[\w.]+$/,'')}》…`);
+  busy(true,`正在装帧《${f.name.replace(/\.[\w.]+$/,'')}》…${fs.length>1?`（${fs.indexOf(f)+1} / ${fs.length}）`:''}`);
   const buf=await f.arrayBuffer();
   const zb=await isBackup(buf).catch(()=>false);if(zb){busy(false);await restoreBackup(zb);continue}
   const arc=await unpackArchive(f,buf,opt.depth||0);
@@ -866,7 +866,23 @@ let dragN=0;
 addEventListener('dragenter',e=>{if([...(e.dataTransfer?.types||[])].includes('Files')){dragN++;$('#drop').classList.add('on')}});
 addEventListener('dragleave',()=>{if(--dragN<=0){dragN=0;$('#drop').classList.remove('on')}});
 addEventListener('dragover',e=>e.preventDefault());
-addEventListener('drop',e=>{e.preventDefault();dragN=0;$('#drop').classList.remove('on');if(e.dataTransfer?.files?.length)importFiles(e.dataTransfer.files)});
+addEventListener('drop',async e=>{e.preventDefault();dragN=0;$('#drop').classList.remove('on');
+ const ents=[...(e.dataTransfer?.items||[])].map(i=>i.webkitGetAsEntry?.()).filter(Boolean),fl=e.dataTransfer?.files?[...e.dataTransfer.files]:[];
+ if(ents.some(x=>x.isDirectory)){busy(true,'正在清点文件夹…');const out=[];try{await walkEntries(ents,out)}catch(err){}busy(false);importFolder(out);return}
+ if(fl.length)importFiles(fl)});
+/* ---------- 收整个文件夹：按钮选文件夹，或把文件夹拖进来；子文件夹一并找 ---------- */
+const IOSDEV=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(IOSDEV||!('webkitdirectory' in document.createElement('input')))$('#dirTip').textContent='iPhone 上可在「文件」App 里长按文件夹选「压缩」，再把 zip 收进来。';
+$('#bDir').onclick=()=>$('#dir').click();
+$('#dir').onchange=e=>{importFolder([...e.target.files].map(f=>({f,p:f.webkitRelativePath||f.name})));e.target.value=''};
+async function walkEntries(ents,out){for(const en of ents){if(out.length>5000)return;
+ if(en.isFile){if(arcJunk(en.fullPath.slice(1))||!ARC_RE.test(en.name))continue;try{out.push({f:await new Promise((res,rej)=>en.file(res,rej)),p:en.fullPath.slice(1)})}catch(e){}}
+ else if(en.isDirectory){const rd=en.createReader();let batch;do{batch=await new Promise((res,rej)=>rd.readEntries(res,rej));await walkEntries(batch,out)}while(batch.length)}}}
+async function importFolder(list){
+ const fs=list.filter(({f,p})=>!arcJunk(p)&&!/(^|\/)[^/]*_files\//.test(p)&&ARC_RE.test(f.name)&&f.size>0).sort((a,b)=>a.p.localeCompare(b.p,'zh',{numeric:true})).map(x=>x.f);
+ if(!fs.length){toast(list.length?'这个文件夹里没有认得的书':'文件夹是空的');return}
+ if(fs.length>300&&!await ask(`这个文件夹里有 ${fs.length} 个书文件，全部收下要一会儿。继续吗？`))return;
+ importFiles(fs)}
 
 /* ---------- 同步：进度、书签、读书时长（每人私有） ---------- */
 const SY={col:null,remote:new Map(),ready:false,timers:{},chains:{},tick:0};
