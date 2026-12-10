@@ -463,7 +463,7 @@ html.mac.inapp .chrome.top{padding-left:84px}
 <div id="busy"><i></i><span id="busyT">正在装帧…</span><button class="btn ghost" id="busyStop" hidden style="justify-self:center;letter-spacing:.1em">停下</button></div>
 
 <script>
-const BUILD='12-10 22:27';
+const BUILD='12-10 22:44';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_STANDALONE?'拾卷独立版':window.claude?'拾卷 · Claude 版':'拾卷网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
@@ -1674,38 +1674,40 @@ async function aiClassify(){if(!SAMP)return;const ms=(await allMeta()).filter(m=
  catch(e){busy(false);toast(e?.code==='not_granted'?'没有获准调用 Claude':'没能归类，稍后再试')}}
 
 /* ---------- PDF 转为文字版：抽字、去页眉页码、接段、分章 ---------- */
-/* PDF 转文字版时取出插图：跟踪绘图矩阵，找到每张图在页面上的位置，压成 JPEG 嵌进文字版 */
-function pdfObj(pg,id){return new Promise(r=>{const o=String(id).startsWith('g_')?pg.commonObjs:pg.objs;let done=false;const t=setTimeout(()=>{if(!done){done=true;r(null)}},4000);try{o.get(id,v=>{if(!done){done=true;clearTimeout(t);r(v)}})}catch(e){clearTimeout(t);r(null)}})}
-function pdfImgUrl(o){if(!o)return null;const W0=o.width||o.bitmap?.width,H0=o.height||o.bitmap?.height;if(!W0||!H0)return null;
- const c0=document.createElement('canvas');c0.width=W0;c0.height=H0;const x0=c0.getContext('2d');
- if(o.bitmap)x0.drawImage(o.bitmap,0,0);else if(o.data){const n=W0*H0,d=o.data,id=x0.createImageData(W0,H0),D=id.data;
-  if(o.kind===3||d.length>=n*4)D.set(d.subarray(0,n*4));else if(o.kind===2||d.length>=n*3){for(let i=0,j=0;i<n;i++,j+=3){D[i*4]=d[j];D[i*4+1]=d[j+1];D[i*4+2]=d[j+2];D[i*4+3]=255}}
-  else if(o.kind===1){const rb=(W0+7)>>3;for(let y=0;y<H0;y++)for(let x=0;x<W0;x++){const v=(d[y*rb+(x>>3)]>>(7-(x&7)))&1?255:0,k=(y*W0+x)*4;D[k]=D[k+1]=D[k+2]=v;D[k+3]=255}}
-  else return null;x0.putImageData(id,0,0)}else return null;
- const k=Math.min(1,1100/Math.max(W0,H0)),c=document.createElement('canvas');c.width=Math.round(W0*k);c.height=Math.round(H0*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(c0,0,0,c.width,c.height);
- return c.toDataURL('image/jpeg',.82)}
-async function pdfPageImgs(pg,vp){const out=[];let ops;try{ops=await pg.getOperatorList()}catch(e){return out}
- const O=pdfjsLib.OPS;let m=[1,0,0,1,0,0];const st=[];const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
- for(let i=0;i<ops.fnArray.length&&out.length<40;i++){const fn=ops.fnArray[i],a=ops.argsArray[i];
+/* 取图只算位置、不解原图：整页按约 1000 像素宽渲染一次，再把插图那块裁下来。
+   这样无论原图多大，内存都只占一张小画布（iPhone 对网页内存和画布尺寸限制很严） */
+const freeCanvas=c=>{try{c.width=c.height=0}catch(e){}};
+async function pdfPageImgs(pg,vp){let ops;try{ops=await pg.getOperatorList()}catch(e){return[]}
+ const O=pdfjsLib.OPS;let m=[1,0,0,1,0,0];const st=[],rects=[];const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
+ for(let i=0;i<ops.fnArray.length;i++){const fn=ops.fnArray[i],a=ops.argsArray[i];
   if(fn===O.save)st.push(m.slice());else if(fn===O.restore)m=st.pop()||m;else if(fn===O.transform)m=mul(m,a);
   else if(fn===O.paintImageXObject||fn===O.paintInlineImageXObject||fn===O.paintJpegXObject){
-   const w=Math.hypot(m[0],m[1]),h=Math.hypot(m[2],m[3]);if(w<vp.width*.15||h<vp.height*.06)continue;
-   const y0=m[5],y1=m[5]+m[3]+m[1];const top=Math.max(y0,y1,m[5]+m[3]),bot=Math.min(y0,m[5]+m[3]);
-   const o=fn===O.paintInlineImageXObject?a[0]:await pdfObj(pg,a[0]);let url=null;try{url=pdfImgUrl(o)}catch(e){}
-   if(url)out.push({img:url,y:top,bot,full:w>vp.width*.8&&h>vp.height*.8})}}
+   const xs=[m[4],m[4]+m[0],m[4]+m[2],m[4]+m[0]+m[2]],ys=[m[5],m[5]+m[1],m[5]+m[3],m[5]+m[1]+m[3]];
+   const r={x0:Math.max(0,Math.min(...xs)),x1:Math.min(vp.width,Math.max(...xs)),y0:Math.max(0,Math.min(...ys)),y1:Math.min(vp.height,Math.max(...ys))};
+   const w=r.x1-r.x0,h=r.y1-r.y0;if(w<vp.width*.15||h<vp.height*.06)continue;
+   if(!rects.some(q=>Math.abs(q.x0-r.x0)<2&&Math.abs(q.y1-r.y1)<2))rects.push({...r,full:w>vp.width*.8&&h>vp.height*.8})}}
+ if(!rects.length)return[];
+ const k=Math.min(2,1000/vp.width),v2=pg.getViewport({scale:k}),c=document.createElement('canvas');c.width=Math.ceil(v2.width);c.height=Math.ceil(v2.height);
+ const out=[];try{const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:v2}).promise;
+  for(const r of rects){const [ax,ay,bx,by]=v2.convertToViewportRectangle([r.x0,r.y0,r.x1,r.y1]);const sx=Math.max(0,Math.floor(Math.min(ax,bx))),sy=Math.max(0,Math.floor(Math.min(ay,by))),sw=Math.min(c.width-sx,Math.ceil(Math.abs(bx-ax))),sh=Math.min(c.height-sy,Math.ceil(Math.abs(by-ay)));
+   if(sw<20||sh<20)continue;const d=document.createElement('canvas');d.width=sw;d.height=sh;d.getContext('2d').drawImage(c,sx,sy,sw,sh,0,0,sw,sh);out.push({img:d.toDataURL('image/jpeg',.82),y:r.y1,full:r.full});freeCanvas(d)}}
+ catch(e){}finally{freeCanvas(c)}
  return out}
 async function pdfReflow(){if(!B?.pdf||!M)return;const src=M;
  if(src.textVer){const t=(await allMeta()).find(x=>x.id===src.textVer);if(t){closeBook();openBook(t);return}}
  const pdf=B.pdf,n=pdf.numPages,pages=[];let chars=0,nImg=0;
  const lim=(pr,ms)=>Promise.race([pr,new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),ms))]);let skipped=0;
+ let textOnly=false;try{textOnly=localStorage.getItem('shijuan.convRun')===src.id;localStorage.setItem('shijuan.convRun',src.id)}catch(e){}
+ const convDone=()=>{try{localStorage.removeItem('shijuan.convRun')}catch(e){}};
+ if(textOnly)toast('上次转换中途退出了，这次只转文字、不取插图',null,null);
  IMP.stop=false;$('#busyStop').hidden=false;busy(true,`正在转为文字版 · 1 / ${n} 页`);await new Promise(r=>setTimeout(r,30));
  try{for(let i=1;i<=n;i++){if(IMP.stop)break;busy(true,`正在转为文字版 · ${i} / ${n} 页${nImg?` · 已取 ${nImg} 张插图`:''}`);let pg,vp,tc;try{pg=await lim(pdf.getPage(i),15000);vp=pg.getViewport({scale:1});tc=await lim(pg.getTextContent(),20000)}catch(e){skipped++;continue}
   const lines=[];for(const it of tc.items){if(!it.str||!it.transform)continue;const x=it.transform[4],y=it.transform[5],h=Math.abs(it.transform[3])||Math.abs(it.transform[0])||it.height||10;
    let L=null;for(const l of lines)if(Math.abs(l.y-y)<Math.max(l.h,h)*.5){L=l;break}if(!L){L={y,h,parts:[]};lines.push(L)}L.parts.push({x,w:it.width||0,s:it.str,h});if(h>L.h)L.h=h}
   for(const L of lines){L.parts.sort((a,b)=>a.x-b.x);let t='',end=null;for(const q of L.parts){if(end!==null&&q.x-end>q.h*.22&&/[A-Za-z0-9,.;:!?)'"]$/.test(t)&&/^[A-Za-z0-9("']/.test(q.s))t+=' ';t+=q.s;end=q.x+q.w}L.t=t.replace(/\s+/g,' ').trim();L.x=L.parts[0].x;L.x2=end}
-  const ls=lines.filter(l=>l.t).sort((a,b)=>b.y-a.y);chars+=ls.reduce((a,l)=>a+l.t.length,0);const ims=nImg<150?await lim(pdfPageImgs(pg,vp),20000).catch(()=>[]):[];try{pg.cleanup()}catch(e){}nImg+=ims.length;pages.push({ls,ims,H:vp.height,W:vp.width})}}
- catch(e){busy(false);$('#busyStop').hidden=true;reportErr(e);toast('转码中断：'+e.message);return}
- $('#busyStop').hidden=true;if(IMP.stop&&!pages.length){busy(false);toast('已停下');return}
+  const ls=lines.filter(l=>l.t).sort((a,b)=>b.y-a.y);chars+=ls.reduce((a,l)=>a+l.t.length,0);const ims=!textOnly&&nImg<150?await lim(pdfPageImgs(pg,vp),20000).catch(()=>[]):[];try{pg.cleanup()}catch(e){}nImg+=ims.length;pages.push({ls,ims,H:vp.height,W:vp.width})}}
+ catch(e){convDone();busy(false);$('#busyStop').hidden=true;reportErr(e);toast('转码中断：'+e.message);return}
+ convDone();$('#busyStop').hidden=true;if(IMP.stop&&!pages.length){busy(false);toast('已停下');return}
  if(chars<Math.max(1,pages.length)*15){busy(false);toast('这本 PDF 是扫描的图片，里面没有文字可提取。可以用「放大」看页，或在设置里改成上下滚动阅读');return}
  busy(true,'正在整理段落与章节…');await new Promise(r=>setTimeout(r,30));
  const edge=(l,p)=>l.y>p.H*.9||l.y<p.H*.1,norm=t=>t.replace(/\d+/g,'#').replace(/\s+/g,''),cnt={};
