@@ -444,10 +444,10 @@ html.mac.inapp .chrome.top{padding-left:84px}
 <div id="bookPop" hidden><b id="bpT"></b><p class="stat" id="bpS"></p><div class="bpCats" id="bpCats"></div><form id="bpNew"><input id="bpIn" placeholder="新建一个分类" maxlength="12" enterkeyhint="done"><button class="ic" type="submit">添加</button></form><div class="row2"><button class="ic" id="bpDone"></button><button class="ic" id="bpPriv"></button></div><div class="row2"><button class="ic" id="bpDel">移出书架</button><button class="btn" id="bpOk">完成</button></div></div>
 <div id="hlPop" hidden><q id="hlQ"></q><div class="row2"><div class="cols" id="hlCols"></div><button class="ic" id="hlDel">删除</button></div><textarea id="hlNote" placeholder="写下此刻的想法…"></textarea><div class="row2"><span class="stat" id="hlWhen"></span><button class="btn" id="hlOk">完成</button></div></div>
 <section class="panel" id="review" role="dialog" aria-label="温习生词"><div class="rtop"><span id="rvBook"></span><span id="rvCount"></span></div><p class="w" id="rvW"></p><p class="rd" id="rvRd"></p><p class="ctx" id="rvCtx"></p><p class="mean" id="rvMean"></p><button class="btn" id="rvShow">显示释义</button><div class="grades" id="rvGrades" hidden><button data-g="0">忘了<small>十分钟后</small></button><button data-g="1">模糊<small id="g1"></small></button><button data-g="2">记得<small id="g2"></small></button><button data-g="3">容易<small id="g3"></small></button></div><button class="ic" id="rvDel" style="align-self:center;color:var(--mute);font-size:13px">从生词本移除</button></section><div id="selPop" hidden><q id="selQ"></q><p id="selT"></p><button id="selX" aria-label="关闭">×</button></div>
-<div id="busy"><i></i><span id="busyT">正在装帧…</span></div>
+<div id="busy"><i></i><span id="busyT">正在装帧…</span><button class="btn ghost" id="busyStop" hidden style="justify-self:center;letter-spacing:.1em">停下</button></div>
 
 <script>
-const BUILD='12-10 21:55';
+const BUILD='12-10 21:59';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_STANDALONE?'拾卷独立版':window.claude?'拾卷 · Claude 版':'拾卷网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
@@ -850,28 +850,39 @@ function impWhy(e){const m=String(e&&(e.message||e.name)||e);
 function showImpErr(list){$('#ieBody').innerHTML=`<p class="hint2">下面这些没有收进书架，其他的都收好了。</p>`+list.map(([n,w])=>`<div class="fr"><div><b>${esc(n)}</b><small>${esc(w)}</small></div></div>`).join('');openPanel('#impErr')}
 $('#impErr').addEventListener('click',e=>{if(e.target.id==='ieClose')closePanels()});
 /* ---------- 收书 ---------- */
+const IMP={stop:false,cut:null,wl:null};
+$('#busyStop').onclick=()=>{IMP.stop=true;$('#busyT').textContent='正在停下…';IMP.cut&&IMP.cut()};
 async function importFiles(list,opt={}){
  const fs=[...list];if(!fs.length)return null;
  busy(true);const st=opt.stat||{ok:0,dup:0,fail:[]};const many=fs.length>1||!!opt.inner;let lastM=null;const metas=await allMeta();
- for(const f of fs){try{
+ const top=!opt.inner&&fs.length>1;if(top){IMP.stop=false;$('#busyStop').hidden=false;try{IMP.wl=await navigator.wakeLock?.request('screen')}catch(e){IMP.wl=null}}
+ try{for(const f of fs){const nm=(f.from?f.from+' › ':'')+f.name;
+  if(IMP.stop){st.fail.push([nm,'按了「停下」，没有收']);continue}
   busy(true,`正在装帧《${f.name.replace(/\.[\w.]+$/,'')}》…${fs.length>1?`（${fs.indexOf(f)+1} / ${fs.length}）`:''}`);
-  if(!f.size){st.fail.push([f.name,'是空文件']);continue}
-  let buf;try{buf=await f.arrayBuffer()}catch(e){st.fail.push([f.name,'读不到这个文件（如果在 iCloud 里，先在「文件」App 里点开下载好再收）']);continue}
-  const zb=await isBackup(buf).catch(()=>false);if(zb){busy(false);await restoreBackup(zb);continue}
+  const tok={dead:false,free:false},t0=Date.now(),lim=90000+f.size/1e6*3000;let iv;
+  const done=await Promise.race([(async()=>{try{
+  if(!f.size){st.fail.push([f.name,'是空文件']);return}
+  let buf;try{buf=await f.arrayBuffer()}catch(e){st.fail.push([f.name,'读不到这个文件（如果在 iCloud 里，先在「文件」App 里点开下载好再收）']);return}
+  const zb=await isBackup(buf).catch(()=>false);if(zb){tok.free=true;busy(false);await restoreBackup(zb);return}
   const arc=await unpackArchive(f,buf,opt.depth||0);
-  if(arc){if(!arc.length){st.fail.push([f.name,'压缩包里没有认得的书']);continue}
-   const m=await importFiles(arc.map(x=>{x.from=f.name;return x}),{fromLib:opt.fromLib,silent:true,inner:true,stat:st,depth:(opt.depth||0)+1});if(m)lastM=m;busy(true);continue}
+  if(arc){tok.free=true;if(!arc.length){st.fail.push([f.name,'压缩包里没有认得的书']);return}
+   const m=await importFiles(arc.map(x=>{x.from=f.name;return x}),{fromLib:opt.fromLib,silent:true,inner:true,stat:st,depth:(opt.depth||0)+1});if(m)lastM=m;busy(true);return}
   const key=fp(buf);
-  const dup=metas.find(m=>m.key===key);if(dup){st.dup++;if(!opt.silent)toast(`《${dup.title}》已在架上`);lastM=lastM||dup;continue}
-  const type=await kindOf(f.name,buf);if(!type){st.fail.push([f.name,'这种格式还认不得']);continue}
+  const dup=metas.find(m=>m.key===key);if(dup){st.dup++;if(!opt.silent)toast(`《${dup.title}》已在架上`);lastM=lastM||dup;return}
+  const type=await kindOf(f.name,buf);if(!type){st.fail.push([f.name,'这种格式还认不得']);return}
   const base=f.name.replace(/\.(fb2\.zip|[\w]+)$/i,'');
   const b=await parseAny(type,buf,base);
   let title=b.title||base,author=b.author||'';
   if(type==='txt'){const mt=base.match(/^《(.+?)》\s*(?:(?:作者)?[:：_\-—\s]+)?(.*)$/)||base.match(/^(.+?)\s*(?:[_—-]|作者[:：])\s*(.+)$/);if(mt){title=mt[1];author=(mt[2]||'').replace(/^作者[:：]/,'').trim();if(/^(精校|全本|全集|足本|完整|校对|修订|典藏|无删|未删|最新|txt)/i.test(author))author=''}}
   const m={id:'b'+hash(f.name+f.size+key),key,type,title,author,added:Date.now(),last:0,pos:{ch:0,frac:0},posT:0,bms:[],secs:0,nch:b.chapters.length,cover:b.cover||null};
   const r=SY.remote.get(key);if(r)merge(m,r,false);
-  await putFile({id:m.id,buf});await putMeta(m);if(m.id!=='sample'&&metas.some(x=>{if(x.id==='sample'||!dupT(x.title)||dupT(x.title)!==dupT(m.title))return false;const a=dupA(x.author),b=dupA(m.author);return !a||!b||a===b||a.includes(b)||b.includes(a)}))st.same=(st.same||0)+1;metas.push(m);st.ok++;lastM=m;queuePush(m);queueUpload(m);wantDone(m.title);if(!opt.fromLib)libCopy(f.name,buf);
- }catch(e){console.error(e);const why=impWhy(e);if(many)st.fail.push([(f.from?f.from+' › ':'')+f.name,why]);else toast(`《${f.name}》未能打开：${why}`)}}
+  if(tok.dead)return;await putFile({id:m.id,buf});await putMeta(m);if(m.id!=='sample'&&metas.some(x=>{if(x.id==='sample'||!dupT(x.title)||dupT(x.title)!==dupT(m.title))return false;const a=dupA(x.author),b=dupA(m.author);return !a||!b||a===b||a.includes(b)||b.includes(a)}))st.same=(st.same||0)+1;metas.push(m);st.ok++;lastM=m;queuePush(m);queueUpload(m);wantDone(m.title);if(!opt.fromLib)libCopy(f.name,buf);
+  }catch(e){console.error(e);const why=impWhy(e);if(many)st.fail.push([nm,why]);else toast(`《${f.name}》未能打开：${why}`)}})().then(()=>true),
+   new Promise(r=>{IMP.cut=()=>r(false);iv=setInterval(()=>{if(!tok.free&&Date.now()-t0>lim)r(false)},1000)})]);
+  clearInterval(iv);IMP.cut=null;
+  if(!done){tok.dead=true;st.fail.push([nm,IMP.stop?'按了「停下」，没有收':'处理太久，跳过了（文件太大，或还在 iCloud 里没下载完）'])}
+  await new Promise(r=>setTimeout(r,0))}}
+ finally{if(top){$('#busyStop').hidden=true;try{IMP.wl?.release()}catch(e){}IMP.wl=null}}
  if(opt.inner)return lastM;
  if(st.fail.length)setTimeout(()=>toast(`有 ${st.fail.length} 个文件没收进来`,'看看',()=>showImpErr(st.fail)),st.same?5600:2600);
  if(st.same)setTimeout(()=>toast(`架上已有同名的书（${st.same} 本），可以查重整理`,'查重',()=>{openPanel('#dups');renderDups()}),2800);
