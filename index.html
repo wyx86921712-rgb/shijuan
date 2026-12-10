@@ -390,7 +390,7 @@ html.mac.inapp .chrome.top{padding-left:84px}
   <div class="sh"><h2>书架<small class="num" id="stat"></small></h2><div class="shr"><input class="find" id="find" type="search" placeholder="寻书名或作者" aria-label="寻书"><button class="ic sortb" id="bSort"></button></div></div>
   <div class="cats scroll" id="cats"></div>
   <div class="grid" id="grid"></div>
-  <p class="note">选中文字可划线、记笔记、翻译、查释义、收生词；阅读时点“朗读”可听书。<br>认得 EPUB、PDF、MOBI / AZW3、FB2、CBZ 漫画、Word、网页、Markdown 与 TXT；zip、RAR、7z 压缩包会自动拆开，一次收下里面所有的书；同一本书收了几份，可用下面的「查重」整理。<span id="dirTip">电脑上可<button class="ic" id="bDir" style="text-decoration:underline">收整个文件夹</button>（连子文件夹一起），也可把文件或文件夹直接拖进页面。</span><br><span id="bkLine"></span><br><span id="verLine" style="opacity:.75"></span><br><span id="cloudNote">进度、书签随你的账号在手机与电脑间同步。</span><br>阅读时点页面中间，在“设置”里可打开对照翻译；选中一句话，也可单独翻译。</p>
+  <p class="note">选中文字可划线、记笔记、翻译、查释义、收生词；阅读时点“朗读”可听书。<br>认得 EPUB、PDF、MOBI / AZW3、FB2、CBZ 漫画、Word、网页、Markdown 与 TXT；zip、RAR、7z 压缩包会自动拆开，一次收下里面所有的书；同一本书收了几份，可用下面的「查重」整理。<span id="dirTip">电脑上可<button class="ic" id="bDir" style="text-decoration:underline">收整个文件夹</button>（连子文件夹一起），也可把文件或文件夹直接拖进页面。</span><br><span id="bkLine"></span><br><span id="stoLine" style="opacity:.85"></span><br><span id="verLine" style="opacity:.75"></span><br><span id="cloudNote">进度、书签随你的账号在手机与电脑间同步。</span><br>阅读时点页面中间，在“设置”里可打开对照翻译；选中一句话，也可单独翻译。</p>
  </main>
 </div>
 <div id="drop">放下，书便入架</div>
@@ -464,7 +464,7 @@ html.mac.inapp .chrome.top{padding-left:84px}
 
 <script>
 let SAFE=false;try{const n=+(localStorage.getItem('shijuan.bootFail')||0);SAFE=n>=2;localStorage.setItem('shijuan.bootFail',String(n+1));setTimeout(()=>{try{localStorage.setItem('shijuan.bootFail','0')}catch(e){}},12000)}catch(e){}
-const BUILD='12-10 22:49';
+const BUILD='12-10 22:55';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_STANDALONE?'拾卷独立版':window.claude?'拾卷 · Claude 版':'拾卷网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
@@ -502,6 +502,18 @@ const allMeta=()=>op('meta','readonly',s=>s.getAll()).then(r=>r||[]);
 const putMeta=o=>op('meta','readwrite',s=>s.put(o));
 const getFile=id=>op('files','readonly',s=>s.get(id));
 const putFile=o=>op('files','readwrite',s=>s.put(o));
+/* 书的文件存成 Blob：手机把它放在存储空间里，要用哪段才读哪段，不必整本搬进运行内存 */
+const fileBlob=f=>f?(f.blob||(f.buf?new Blob([f.buf]):null)):null;
+const fileBuf=async f=>f?(f.buf||(f.blob?await f.blob.arrayBuffer():null)):null;
+async function putBook(id,blob){try{await putFile({id,blob,size:blob.size})}catch(e){await putFile({id,buf:await blob.arrayBuffer()})}}
+async function fpBlob(b){const n=b.size;let h=2166136261;const st=Math.max(1,Math.floor(n/65536)),CS=Math.max(st,Math.floor(4194304/st)*st);
+ for(let off=0;off<n;off+=CS){const u=new Uint8Array(await b.slice(off,Math.min(n,off+CS)).arrayBuffer());for(let j=0;j<u.length;j+=st){h^=u[j];h=Math.imul(h,16777619)}}
+ return 'k'+(h>>>0).toString(36)+n.toString(36)}
+let fileFixing=false;
+async function fixFiles(){if(fileFixing)return;try{if(localStorage.getItem('shijuan.fileV')==='2')return}catch(e){}fileFixing=true;
+ try{const ids=await op('files','readonly',s=>s.getAllKeys())||[];for(const id of ids){if(R.classList.contains('on')){await new Promise(r=>setTimeout(r,4000));continue}
+   const f=await getFile(id);if(f&&f.buf&&!f.blob){try{await putFile({id,blob:new Blob([f.buf]),size:f.buf.byteLength})}catch(e){break}}await new Promise(r=>setTimeout(r,80))}
+  try{localStorage.setItem('shijuan.fileV','2')}catch(e){}}catch(e){reportErr(e)}finally{fileFixing=false}}
 const delBook=async id=>{await op('meta','readwrite',s=>s.delete(id));await op('files','readwrite',s=>s.delete(id))};
 
 /* ---------- 小工具 ---------- */
@@ -666,7 +678,9 @@ async function parseEpub(buf){
 /* ---------- PDF（pdf.js） ---------- */
 async function parsePdf(buf){
  const L=await loadPdf();
- const pdf=await L.getDocument({CMapReaderFactory:ShiCMap,useWorkerFetch:false,cMapUrl:new URL('vendor/pdfjs-data/cmaps/',location.href).href,cMapPacked:true,standardFontDataUrl:new URL('vendor/pdfjs-data/standard_fonts/',location.href).href,data:new Uint8Array(buf.slice(0)),isEvalSupported:false}).promise;
+ let src;if(buf instanceof Blob){class BlobRange extends L.PDFDataRangeTransport{constructor(b){super(b.size,null);this.b=b}requestDataRange(a,z){this.b.slice(a,z).arrayBuffer().then(x=>this.onDataRange(a,new Uint8Array(x))).catch(()=>{})}}
+  src={range:new BlobRange(buf),rangeChunkSize:262144,disableAutoFetch:true,disableStream:true}}else src={data:new Uint8Array(buf.slice(0))};
+ const pdf=await L.getDocument({CMapReaderFactory:ShiCMap,useWorkerFetch:false,cMapUrl:new URL('vendor/pdfjs-data/cmaps/',location.href).href,cMapPacked:true,standardFontDataUrl:new URL('vendor/pdfjs-data/standard_fonts/',location.href).href,...src,isEvalSupported:false}).promise;
  const n=pdf.numPages;let title='',author='';
  try{const md=await pdf.getMetadata();title=(md.info?.Title||'').trim();author=(md.info?.Author||'').trim()}catch(e){}
  const render=async(i,W,H,dprMax=2)=>{const pg=await pdf.getPage(i+1);const v1=pg.getViewport({scale:1});const s=Math.min(W/v1.width,H/v1.height)*Math.min(dprMax,devicePixelRatio||1);const v=pg.getViewport({scale:s});const c=document.createElement('canvas');c.width=Math.ceil(v.width);c.height=Math.ceil(v.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:v}).promise;return c};
@@ -808,6 +822,7 @@ async function kindOf(name,buf){
  return'txt';
 }
 async function parseAny(kind,buf,name){
+ if(buf instanceof Blob&&kind!=='pdf')buf=await buf.arrayBuffer();
  switch(kind){
   case 'epub':return parseEpub(buf);case 'txt':return parseTxt(buf,name);case 'pdf':return parsePdf(buf);case 'mobi':return parseMobi(buf);
   case 'fb2':return parseFb2(buf);case 'cbz':return parseCbz(buf);
@@ -885,21 +900,22 @@ async function importFiles(list,opt={}){
   const tok={dead:false,free:false},t0=Date.now(),lim=90000+f.size/1e6*3000;let iv;
   const done=await Promise.race([(async()=>{try{
   if(!f.size){st.fail.push([f.name,'是空文件']);return}
-  let buf;try{buf=await f.arrayBuffer()}catch(e){st.fail.push([f.name,'读不到这个文件（如果在 iCloud 里，先在「文件」App 里点开下载好再收）']);return}
-  const zb=/\.zip$/i.test(f.name)?await isBackup(buf).catch(()=>false):false;if(zb){tok.free=true;busy(false);await restoreBackup(zb);return}
-  const arc=await unpackArchive(f,buf,opt.depth||0);
+  const isPdf=/\.pdf$/i.test(f.name)||new TextDecoder('latin1').decode(new Uint8Array(await f.slice(0,5).arrayBuffer().catch(()=>new ArrayBuffer(0))))==='%PDF-';
+  let buf=null;try{if(!isPdf)buf=await f.arrayBuffer()}catch(e){st.fail.push([f.name,'读不到这个文件（如果在 iCloud 里，先在「文件」App 里点开下载好再收）']);return}
+  const zb=!isPdf&&/\.zip$/i.test(f.name)?await isBackup(buf).catch(()=>false):false;if(zb){tok.free=true;busy(false);await restoreBackup(zb);return}
+  const arc=isPdf?null:await unpackArchive(f,buf,opt.depth||0);
   if(arc){tok.free=true;if(!arc.length){st.fail.push([f.name,'压缩包里没有认得的书']);return}
    const m=await importFiles(arc.map(x=>{x.from=f.name;return x}),{fromLib:opt.fromLib,silent:true,inner:true,stat:st,depth:(opt.depth||0)+1});if(m)lastM=m;busy(true);return}
-  const key=fp(buf);
+  const key=isPdf?await fpBlob(f):fp(buf);
   const dup=metas.find(m=>m.key===key);if(dup){st.dup++;if(!opt.silent)toast(`《${dup.title}》已在架上`);lastM=lastM||dup;return}
-  const type=await kindOf(f.name,buf);if(!type){st.fail.push([f.name,'这种格式还认不得']);return}
+  const type=isPdf?'pdf':await kindOf(f.name,buf);if(!type){st.fail.push([f.name,'这种格式还认不得']);return}
   const base=f.name.replace(/\.(fb2\.zip|[\w]+)$/i,'');
-  const b=await parseAny(type,buf,base);const cov=await shrinkCover(b.cover).catch(()=>null);try{b.pdf?.destroy()}catch(e){}b.cover=cov;
+  const b=await parseAny(type,isPdf?f:buf,base);const cov=await shrinkCover(b.cover).catch(()=>null);try{b.pdf?.destroy()}catch(e){}b.cover=cov;
   let title=b.title||base,author=b.author||'';
   if(type==='txt'){const mt=base.match(/^《(.+?)》\s*(?:(?:作者)?[:：_\-—\s]+)?(.*)$/)||base.match(/^(.+?)\s*(?:[_—-]|作者[:：])\s*(.+)$/);if(mt){title=mt[1];author=(mt[2]||'').replace(/^作者[:：]/,'').trim();if(/^(精校|全本|全集|足本|完整|校对|修订|典藏|无删|未删|最新|txt)/i.test(author))author=''}}
   const m={id:'b'+hash(f.name+f.size+key),key,type,title,author,added:Date.now(),last:0,pos:{ch:0,frac:0},posT:0,bms:[],secs:0,nch:b.chapters.length,cover:b.cover||null};
   const r=SY.remote.get(key);if(r)merge(m,r,false);
-  if(tok.dead)return;await putFile({id:m.id,buf});await putMeta(m);if(m.id!=='sample'&&metas.some(x=>{if(x.id==='sample'||!dupT(x.title)||dupT(x.title)!==dupT(m.title))return false;const a=dupA(x.author),b=dupA(m.author);return !a||!b||a===b||a.includes(b)||b.includes(a)}))st.same=(st.same||0)+1;metas.push(m);st.ok++;lastM=m;queuePush(m);queueUpload(m);wantDone(m.title);if(!opt.fromLib)libCopy(f.name,buf);
+  if(tok.dead)return;await putBook(m.id,f instanceof Blob?f:new Blob([buf]));buf=null;await putMeta(m);if(m.id!=='sample'&&metas.some(x=>{if(x.id==='sample'||!dupT(x.title)||dupT(x.title)!==dupT(m.title))return false;const a=dupA(x.author),b=dupA(m.author);return !a||!b||a===b||a.includes(b)||b.includes(a)}))st.same=(st.same||0)+1;metas.push(m);st.ok++;lastM=m;queuePush(m);queueUpload(m);wantDone(m.title);if(!opt.fromLib&&DESK?.fs)libCopy(f.name,buf||await f.arrayBuffer());
   }catch(e){console.error(e);const why=impWhy(e);if(many)st.fail.push([nm,why]);else toast(`《${f.name}》未能打开：${why}`)}})().then(()=>true),
    new Promise(r=>{IMP.cut=()=>r(false);iv=setInterval(()=>{if(!tok.free&&Date.now()-t0>lim)r(false)},1000)})]);
   clearInterval(iv);IMP.cut=null;
@@ -1057,7 +1073,7 @@ async function renderShelf(){
  const list=all.filter(m=>catMatch(m,VIEW.f)&&(!qv||(m.title+' '+(m.author||'')+' '+(m.tags||[]).join(' ')).toLowerCase().includes(qv))).sort(SORTS[VIEW.sort]||SORTS.recent);
  if(VIEW.f==='want'){$('#grid').innerHTML=wantHtml();shelfMetas=ms;renderDash([...ms,...ghosts]);return}
  $('#grid').innerHTML=list.length?list.map(m=>{const pc=prog(m)*100;return`<div class="cell"><button class="book" data-open="${esc(m.id)}" aria-label="${m.ghost?'收入':'打开'}《${esc(m.title)}》">${coverHtml(m)}<span class="pbar"><i style="width:${pc.toFixed(1)}%"></i></span><div class="meta">${esc(m.title)}<span>${esc(m.author||'佚名')}${pc>=1?` · <span class="num" style="display:inline;font-size:14px">${Math.round(pc)}%</span>`:''}</span></div></button><button class="del" data-menu="${esc(m.id)}" aria-label="管理《${esc(m.title)}》">⋯</button></div>`}).join(''):`<p class="empty-shelf">${qv?'架上没有这本书。':VIEW.f!=='all'?'这一类里还没有书。点书名旁的「⋯」可以归类。':'书架空着，收一本书进来吧。'}</p>`;
- shelfMetas=ms;renderDash([...ms,...ghosts]);
+ shelfMetas=ms;renderDash([...ms,...ghosts]);setTimeout(stoLine,300);
 }
 $('#find').addEventListener('input',renderShelf);
 $('#shelf').addEventListener('click',async e=>{
@@ -1101,8 +1117,8 @@ async function openBook(m){
  try{
   if(m.type==='sample')B=sampleBook();
   else{const f=await getFile(m.id);if(!f)throw new Error('书的文件不见了');
-   if(!m.key){m.key=fp(f.buf)}
-   B=await parseAny(m.type,f.buf,m.title)}
+   if(!m.key){m.key=await fpBlob(fileBlob(f))}
+   B=await parseAny(m.type,m.type==='pdf'?fileBlob(f):await fileBuf(f),m.title)}
   M=m;M.nch=B.chapters.length;$('#bConv').hidden=m.type!=='pdf';$('#bZoom').hidden=!B.fixed;$('#bConv').textContent=m.textVer?'文字版':'转文字';$('#bTts').hidden=!!B.fixed;
   const r=SY.remote.get(M.key);const before=M.posT||0;if(r)merge(M,r,false);
   R.classList.add('on');R.classList.remove('ui');document.body.style.overflow='hidden';document.documentElement.classList.add('reading');
@@ -1591,7 +1607,7 @@ function cloudLine(){const el=$('#cloudNote');if(!el)return;
 function queueUpload(m){if(!ASSETS||!SY.col||!SY.ready||cloudOff()||!m||m.type==='sample'||m.asset||m.noCloud)return;upN++;cloudLine();upQ=upQ.then(()=>uploadBook(m.id)).catch(()=>{}).finally(()=>{upN--;cloudLine()})}
 async function uploadAll(){if(!ASSETS||!SY.ready||cloudOff())return;for(const m of await allMeta())queueUpload(m)}
 async function uploadBook(id){const m=(await allMeta()).find(x=>x.id===id);if(!m||m.asset||m.noCloud)return;const f=await getFile(id);if(!f)return;
- const u8=new Uint8Array(f.buf),pdf=m.type==='pdf';if(!pdf&&u8.length>23*1024*1024||pdf&&u8.length>32*1024*1024){m.noCloud=true;await putMeta(m);return}
+ const u8=new Uint8Array(await fileBuf(f)),pdf=m.type==='pdf';if(!pdf&&u8.length>23*1024*1024||pdf&&u8.length>32*1024*1024){m.noCloud=true;await putMeta(m);return}
  try{const r=pdf?await ASSETS.upload(new Blob([u8],{type:'application/pdf'})):await ASSETS.upload(new Blob([B64H+toB64(u8)],{type:'text/plain'}),{type:'text/plain'});
   const cur=M&&M.id===id?M:m;cur.asset={id:r.id,b64:!pdf,size:u8.length};if(cur!==m)m.asset=cur.asset;await putMeta(cur===M?{...M}:m);pushNow(m.key)}
  catch(e){if(e?.code==='too_large'||e?.code==='unsupported_type'){m.noCloud=true;await putMeta(m)}else if(e?.code==='quota_or_state')toast('云端空间满了，这本书先只存在本机')}}
@@ -1934,13 +1950,16 @@ async function localTranslate(text,tl,onp){const sl=await detectLang(text);if(sl
 /* ---------- 备份与恢复：书、进度、书签、划线、生词、分类、日历，打成一个 zip ---------- */
 const README_TXT=`这是拾卷的备份。\n\nbooks/ 里是书的原文件，任何阅读器都能打开；\nshijuan.json 记着阅读进度、书签、划线笔记、生词、分类与读书日历。\n\n恢复：在拾卷里点「从备份恢复」，或直接把这个 zip 拖进书架。`;
 const lastBk=()=>{try{return +localStorage.getItem('shijuan.lastBackup')||0}catch(e){return 0}};
+const STO={persist:null};
+async function stoLine(){const el=$('#stoLine');if(!el)return;try{let fileV='';try{fileV=localStorage.getItem('shijuan.fileV')}catch(e){}if(fileV!=='2')return;const all=await op('files','readonly',s=>s.getAll())||[];const mb=all.reduce((a,r)=>a+(r.blob?r.blob.size:r.buf?r.buf.byteLength:0),0)/1048576;
+ el.textContent=`书库占用 ${mb>=1024?(mb/1024).toFixed(1)+' GB':Math.max(1,Math.round(mb))+' MB'}`+(STO.persist?' · 已设为长期保存，空间紧张时系统不会清掉':STO.persist===false?' · 系统暂未同意长期保存，记得常备份':'')}catch(x){}}
 function bkLine(){const el=$('#bkLine');if(!el)return;const t=lastBk();
  el.innerHTML=`数据握在自己手里：<button class="ic" id="bBackup" style="text-decoration:underline">备份全部</button> · <button class="ic" id="bRestore" style="text-decoration:underline">从备份恢复</button> · <button class="ic" id="bDup" style="text-decoration:underline">查重</button>${STANDALONE?` · <button class="ic" id="bCk" style="text-decoration:underline">${SAMP?.mine?'已连 Claude（断开）':'连接 Claude'}</button>`:''}${t?` · 上次备份 ${esc(new Date(t).toLocaleDateString('zh-CN'))}`:' · 还没备份过'}${DESK?.fs?'（桌面应用每周自动备份到「拾卷书库/备份」）':''}`}
 async function buildBackup(onp){await loadZip();const z=new JSZip(),ms=await allMeta();
  const man={app:'shijuan',v:1,at:Date.now(),dev:DEV,books:[],vocab:VOC,days:DAYS,cats:CATS,catsT,settings:S};
  for(let i=0;i<ms.length;i++){const m=ms[i];onp&&onp(i+1,ms.length);const {cover,...e}=m;
   if(cover&&cover.buf){const ext=/png/.test(cover.type||'')?'png':/gif/.test(cover.type||'')?'gif':/webp/.test(cover.type||'')?'webp':'jpg';e.coverFile=`covers/${m.id}.${ext}`;e.coverType=cover.type||'';z.file(e.coverFile,cover.buf)}
-  if(m.type!=='sample'){const f=await getFile(m.id);if(f){e.file=`books/${safeName(m.title)}-${m.id}.${EXT[m.type]||'bin'}`;z.file(e.file,f.buf)}}
+  if(m.type!=='sample'){const f=await getFile(m.id);if(f){e.file=`books/${safeName(m.title)}-${m.id}.${EXT[m.type]||'bin'}`;z.file(e.file,fileBlob(f))}}
   man.books.push(e)}
  z.file('shijuan.json',JSON.stringify(man));z.file('读我.txt',README_TXT);
  return z.generateAsync({type:'blob',compression:'STORE'})}
@@ -1965,7 +1984,7 @@ async function restoreBackup(z){let man;try{man=JSON.parse(await z.file('shijuan
  try{for(let i=0;i<man.books.length;i++){busy(true,`正在恢复 · ${i+1} / ${man.books.length}`);const {file,coverFile,coverType,...meta}=man.books[i];if(!meta||!meta.id)continue;
   const ex=cur.find(m=>m.id===meta.id)||cur.find(m=>m.key&&m.key===meta.key);
   if(ex){merge(ex,{pos:meta.pos,posT:meta.posT,chTitle:meta.chTitle,bms:meta.bms,hls:meta.hls,tags:meta.tags,tagsT:meta.tagsT,asset:meta.asset,secs:{x:ex.secsOther||0}},false);if((meta.secs||0)>(ex.secs||0))ex.secs=meta.secs;await putMeta(ex);queuePush(ex,1500);nm++;continue}
-  if(file){const f=z.file(file);if(!f)continue;await putFile({id:meta.id,buf:await f.async('arraybuffer')})}else if(meta.type!=='sample')continue;
+  if(file){const f=z.file(file);if(!f)continue;await putBook(meta.id,await f.async('blob'))}else if(meta.type!=='sample')continue;
   if(coverFile&&z.file(coverFile))meta.cover=await shrinkCover({buf:await z.file(coverFile).async('arraybuffer'),type:coverType||''}).catch(()=>null);
   await putMeta(meta);queuePush(meta,1500);nb++}}
  catch(e){busy(false);toast('恢复中断：'+e.message);renderShelf();return}
@@ -1984,7 +2003,7 @@ const dupN=a=>(a||[]).filter(x=>!x.del).length;
 const wan=n=>n>=10000?(n/10000).toFixed(n>=100000?0:1)+' 万字':n+' 字';
 /* 读一遍正文，量出内容多少、有没有乱码、图片几张；结果存进书的记录里，下次不再重算 */
 async function bookQual(m){if(m.qual&&m.qual.v===2)return m.qual;const q={v:2,chars:0,bad:0,imgs:0,fixed:false};
- try{const f=await getFile(m.id);if(!f)throw new Error('no file');const b=await parseAny(m.type,f.buf,m.title);q.fixed=!!b.fixed;
+ try{const f=await getFile(m.id);if(!f)throw new Error('no file');const b=await parseAny(m.type,m.type==='pdf'?fileBlob(f):await fileBuf(f),m.title);q.fixed=!!b.fixed;
   if(b.fixed){q.imgs=b.chapters.length;if(b.pdf){const n=Math.min(b.pdf.numPages,8);for(let i=1;i<=n;i++){try{const tc=await (await b.pdf.getPage(i)).getTextContent();q.chars+=tc.items.reduce((a,x)=>a+(x.str||'').replace(/\s/g,'').length,0)}catch(e){}}if(n)q.chars=Math.round(q.chars/n*b.pdf.numPages);q.scan=q.chars<b.pdf.numPages*15}}
   else for(const c of b.chapters){const tmp=[];let h='';try{h=String(await c.html(tmp)||'')}finally{tmp.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}})}
    q.imgs+=(h.match(/<(img|image)\b/gi)||[]).length;const t=h.replace(/<[^>]+>/g,'').replace(/&[a-z#0-9]+;/gi,'x');q.chars+=t.replace(/\s/g,'').length;
@@ -2115,10 +2134,14 @@ async function saveFile(name,blob){try{if(DESK?.fs&&await libReady(true)){const 
 (async()=>{
  verLine();if(SAFE)setTimeout(()=>toast('拾卷上次没能正常打开，这次用安全模式启动（暂不显示封面图）'),800);
  try{let v='';try{v=localStorage.getItem('shijuan.covV')}catch(e){}if(v!=='2')await fixCovers(SAFE)}catch(e){reportErr(e)}
- try{for(const m of await allMeta()){if(m.key)continue;if(m.id==='sample'){m.key='sample';await putMeta(m);continue}const f=await getFile(m.id);if(f){m.key=fp(f.buf);await putMeta(m)}}}catch(e){reportErr(e)}
+ try{for(const m of await allMeta()){if(m.key)continue;if(m.id==='sample'){m.key='sample';await putMeta(m);continue}const f=await getFile(m.id);if(f){m.key=await fpBlob(fileBlob(f));await putMeta(m)}}}catch(e){reportErr(e)}
  try{await renderShelf()}catch(e){reportErr(e)}
  for(const f of [()=>setSync('local'),initSync,cloudLine,bkLine])try{f()}catch(e){reportErr(e)}
  initDesk().then(bkLine).catch(reportErr);
+ setTimeout(()=>fixFiles(),3000);
+ /* 向系统申请长期保存：手机空间紧张时，不会自动清掉拾卷里的书 */
+ try{if(navigator.storage?.persist){const was=await navigator.storage.persisted();STO.persist=was||await navigator.storage.persist()}}catch(e){}
+ stoLine();
  try{ASSETS=window.claude?.use?await claude.use('assets'):null}catch(e){ASSETS=null}cloudLine();uploadAll();
  try{SAMP=window.claude?.use?await claude.use('sample'):null}catch(e){SAMP=null}
  if(!SAMP&&STANDALONE&&ckGet())SAMP=makeSamp();
