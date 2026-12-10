@@ -2,7 +2,7 @@
 
 一个人的书斋：一个安静、极简的电子书阅读器，纯前端、可离线、可装到主屏幕。
 
-- 认得 EPUB、PDF、MOBI / AZW3、FB2、CBZ、DOCX、HTML、Markdown 与 TXT
+- 认得 EPUB、PDF、MOBI / AZW3、FB2、CBZ、DOCX、HTML、Markdown 与 TXT；zip、tar、gz 压缩包会自动拆开，一次收下里面所有的书
 - 翻页与无缝滚动、竖排、划线笔记、书签、朗读、生词温习、分类、私密书架、PDF 转文字版、读书日历、年度回顾
 - 找书：内置维基文库、互联网档案馆、古登堡计划三个书源，可添加自己的 OPDS 书源（如 Calibre），书源能导入导出
 - 对照翻译：Chrome 里用浏览器自带的本机离线翻译；也可选择连接 Claude（填你自己的 Anthropic API Key，只存本机），不连也完全能读

@@ -375,7 +375,7 @@ html.mac.inapp .chrome.top{padding-left:84px}
   <div class="sh"><h2>书架<small class="num" id="stat"></small></h2><div class="shr"><input class="find" id="find" type="search" placeholder="寻书名或作者" aria-label="寻书"><button class="ic sortb" id="bSort"></button></div></div>
   <div class="cats scroll" id="cats"></div>
   <div class="grid" id="grid"></div>
-  <p class="note">选中文字可划线、记笔记、翻译、查释义、收生词；阅读时点“朗读”可听书。<br>认得 EPUB、PDF、MOBI / AZW3、FB2、CBZ 漫画、Word、网页、Markdown 与 TXT；电脑上可把文件直接拖进页面。<br><span id="bkLine"></span><br><span id="cloudNote">进度、书签随你的账号在手机与电脑间同步。</span><br>阅读时点页面中间，在“设置”里可打开对照翻译；选中一句话，也可单独翻译。</p>
+  <p class="note">选中文字可划线、记笔记、翻译、查释义、收生词；阅读时点“朗读”可听书。<br>认得 EPUB、PDF、MOBI / AZW3、FB2、CBZ 漫画、Word、网页、Markdown 与 TXT；zip 压缩包会自动拆开，一次收下里面所有的书。电脑上可把文件直接拖进页面。<br><span id="bkLine"></span><br><span id="cloudNote">进度、书签随你的账号在手机与电脑间同步。</span><br>阅读时点页面中间，在“设置”里可打开对照翻译；选中一句话，也可单独翻译。</p>
  </main>
 </div>
 <div id="drop">放下，书便入架</div>
@@ -785,26 +785,59 @@ async function parseAny(kind,buf,name){
   case 'md':return splitDoc(md2html(decode(buf)),name)}
  throw new Error('认不出这种格式')}
 
+/* ---------- 压缩包：zip / tar / gz 里的书一次拆开收下 ---------- */
+const ARC_RE=/\.(epub|pdf|mobi|azw3?|prc|kf8|fb2|fbz|cbz|docx|html?|xhtml|md|markdown|txt|text|zip|tar|tgz|gz)$/i,ARC_IMG=/\.(jpe?g|png|webp|gif|avif|bmp)$/i;
+const arcJunk=n=>/(^|\/)(__MACOSX\/|\.)/.test(n)||/(^|\/)(thumbs\.db|desktop\.ini)$/i.test(n);
+const zipName=b=>{b=b instanceof Uint8Array?b:new Uint8Array(b);try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){return new TextDecoder('gb18030').decode(b)}};
+function untar(u8){const out=[],dec=new TextDecoder();let o=0,longName=null;
+ while(o+512<=u8.length){const h=u8.subarray(o,o+512);if(h.every(b=>b===0))break;
+  const str=(a,l)=>{const x=h.subarray(a,a+l),z=x.indexOf(0);return dec.decode(z<0?x:x.subarray(0,z))};
+  let name=str(0,100);const pre=str(345,155);if(pre&&str(257,5)==='ustar')name=pre+'/'+name;
+  const size=parseInt(str(124,12).trim()||'0',8)||0,type=String.fromCharCode(h[156]);o+=512;const data=u8.subarray(o,o+size);o+=Math.ceil(size/512)*512;
+  if(type==='L'){const z=data.indexOf(0);longName=dec.decode(z<0?data:data.subarray(0,z));continue}
+  if(longName){name=longName;longName=null}if(type==='0'||type==='\0')out.push({name,data})}
+ return out}
+const leaf=n=>n.split('/').pop();
+async function unpackArchive(f,buf,depth){if(depth>3)return null;const n=f.name.toLowerCase(),u=new Uint8Array(buf,0,Math.min(buf.byteLength,264));
+ if(u[0]===0x1f&&u[1]===0x8b){if(!self.DecompressionStream)throw new Error('这个浏览器解不开 gz');busy(true,`正在解压《${f.name}》…`);
+  const out=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  return [new File([out],f.name.replace(/\.tgz$/i,'.tar').replace(/\.gz$/i,'')||'book.txt')]}
+ if(/\.tar$/.test(n)||(u.length>=262&&new TextDecoder().decode(u.subarray(257,262))==='ustar')){
+  return untar(new Uint8Array(buf)).filter(e=>!arcJunk(e.name)&&ARC_RE.test(e.name)).map(e=>new File([e.data],leaf(e.name)))}
+ if(u[0]!==0x50||u[1]!==0x4b||/\.(epub|docx|cbz|fbz|fb2\.zip)$/.test(n))return null;
+ await loadZip();let z;try{z=await JSZip.loadAsync(buf,{decodeFileName:zipName})}catch(e){throw new Error(/encrypt/i.test(e.message)?'压缩包设了密码，拾卷解不开':'压缩包坏了或不完整')}
+ const ns=Object.keys(z.files);if(ns.includes('META-INF/container.xml')||ns.includes('word/document.xml')||ns.includes('mimetype'))return null;
+ const es=Object.values(z.files).filter(e=>!e.dir&&!arcJunk(e.name)),books=es.filter(e=>ARC_RE.test(e.name)),imgs=es.filter(e=>ARC_IMG.test(e.name)).length;
+ if(!books.length)return imgs?null:[];
+ if(books.length===1&&/\.fb2$/i.test(books[0].name)&&es.length<=2)return null;
+ if(imgs>=10&&books.every(e=>/\.(txt|html?|md)$/i.test(e.name)))return null;
+ if(books.length>500)throw new Error('压缩包里的文件太多了（超过 500 个）');
+ const out=[];for(const e of books){busy(true,`正在解压《${f.name}》 ${out.length+1} / ${books.length}…`);out.push(new File([await e.async('uint8array')],leaf(e.name)))}return out}
+
 /* ---------- 收书 ---------- */
 async function importFiles(list,opt={}){
  const fs=[...list];if(!fs.length)return null;
- busy(true);let ok=0,lastM=null;const metas=await allMeta();
+ busy(true);const st=opt.stat||{ok:0,dup:0};let lastM=null;const metas=await allMeta();
  for(const f of fs){try{
   busy(true,`正在装帧《${f.name.replace(/\.[\w.]+$/,'')}》…`);
   const buf=await f.arrayBuffer();
   const zb=await isBackup(buf).catch(()=>false);if(zb){busy(false);await restoreBackup(zb);continue}
+  const arc=await unpackArchive(f,buf,opt.depth||0);
+  if(arc){if(!arc.length){toast(`压缩包《${f.name}》里没有认得的书`);continue}
+   const m=await importFiles(arc,{fromLib:opt.fromLib,silent:true,inner:true,stat:st,depth:(opt.depth||0)+1});if(m)lastM=m;busy(true);continue}
   const key=fp(buf);
-  const dup=metas.find(m=>m.key===key);if(dup){if(!opt.silent)toast(`《${dup.title}》已在架上`);lastM=lastM||dup;continue}
-  const type=await kindOf(f.name,buf);if(!type){toast(`《${f.name}》这种格式还认不得`);continue}
+  const dup=metas.find(m=>m.key===key);if(dup){st.dup++;if(!opt.silent)toast(`《${dup.title}》已在架上`);lastM=lastM||dup;continue}
+  const type=await kindOf(f.name,buf);if(!type){toast(/\.(rar|cbr|7z)$/i.test(f.name)?`《${f.name}》是 RAR / 7z 压缩包，拾卷只会解 zip，请先解压或改存成 zip`:`《${f.name}》这种格式还认不得`);continue}
   const base=f.name.replace(/\.(fb2\.zip|[\w]+)$/i,'');
   const b=await parseAny(type,buf,base);
   let title=b.title||base,author=b.author||'';
   if(type==='txt'){const mt=base.match(/^《(.+?)》\s*(?:(?:作者)?[:：_\-—\s]+)?(.*)$/)||base.match(/^(.+?)\s*(?:[_—-]|作者[:：])\s*(.+)$/);if(mt){title=mt[1];author=(mt[2]||'').replace(/^作者[:：]/,'').trim()}}
   const m={id:'b'+hash(f.name+f.size+key),key,type,title,author,added:Date.now(),last:0,pos:{ch:0,frac:0},posT:0,bms:[],secs:0,nch:b.chapters.length,cover:b.cover||null};
   const r=SY.remote.get(key);if(r)merge(m,r,false);
-  await putFile({id:m.id,buf});await putMeta(m);metas.push(m);ok++;lastM=m;queuePush(m);queueUpload(m);wantDone(m.title);if(!opt.fromLib)libCopy(f.name,buf);
+  await putFile({id:m.id,buf});await putMeta(m);metas.push(m);st.ok++;lastM=m;queuePush(m);queueUpload(m);wantDone(m.title);if(!opt.fromLib)libCopy(f.name,buf);
  }catch(e){console.error(e);toast(`《${f.name}》未能打开：${e.message}`)}}
- busy(false);if(opt.open&&lastM){renderShelf();openBook(lastM);return lastM}if(ok)toast(ok===1?(lastM.posT?`《${lastM.title}》已入架，接上了他处的进度`:`《${lastM.title}》已收入书架`):`已收入 ${ok} 本`);renderShelf();return lastM
+ if(opt.inner)return lastM;
+ busy(false);const ok=st.ok;if(opt.open&&lastM){renderShelf();openBook(lastM);return lastM}if(ok>1&&st.dup){toast(`已收入 ${ok} 本，另有 ${st.dup} 本已在架上`);renderShelf();return lastM}if(!ok&&st.dup>1){toast(`这 ${st.dup} 本都已在架上`);renderShelf();return lastM}if(ok)toast(ok===1?(lastM.posT?`《${lastM.title}》已入架，接上了他处的进度`:`《${lastM.title}》已收入书架`):`已收入 ${ok} 本`);renderShelf();return lastM
 }
 $('#file').onchange=e=>{importFiles(e.target.files);e.target.value=''};
 $('label[for=file]').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#file').click()}};
