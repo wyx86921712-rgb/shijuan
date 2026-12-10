@@ -375,7 +375,7 @@ html.mac.inapp .chrome.top{padding-left:84px}
   <div class="sh"><h2>书架<small class="num" id="stat"></small></h2><div class="shr"><input class="find" id="find" type="search" placeholder="寻书名或作者" aria-label="寻书"><button class="ic sortb" id="bSort"></button></div></div>
   <div class="cats scroll" id="cats"></div>
   <div class="grid" id="grid"></div>
-  <p class="note">选中文字可划线、记笔记、翻译、查释义、收生词；阅读时点“朗读”可听书。<br>认得 EPUB、PDF、MOBI / AZW3、FB2、CBZ 漫画、Word、网页、Markdown 与 TXT；zip 压缩包会自动拆开，一次收下里面所有的书。电脑上可把文件直接拖进页面。<br><span id="bkLine"></span><br><span id="cloudNote">进度、书签随你的账号在手机与电脑间同步。</span><br>阅读时点页面中间，在“设置”里可打开对照翻译；选中一句话，也可单独翻译。</p>
+  <p class="note">选中文字可划线、记笔记、翻译、查释义、收生词；阅读时点“朗读”可听书。<br>认得 EPUB、PDF、MOBI / AZW3、FB2、CBZ 漫画、Word、网页、Markdown 与 TXT；zip、RAR、7z 压缩包会自动拆开，一次收下里面所有的书。电脑上可把文件直接拖进页面。<br><span id="bkLine"></span><br><span id="cloudNote">进度、书签随你的账号在手机与电脑间同步。</span><br>阅读时点页面中间，在“设置”里可打开对照翻译；选中一句话，也可单独翻译。</p>
  </main>
 </div>
 <div id="drop">放下，书便入架</div>
@@ -786,7 +786,7 @@ async function parseAny(kind,buf,name){
  throw new Error('认不出这种格式')}
 
 /* ---------- 压缩包：zip / tar / gz 里的书一次拆开收下 ---------- */
-const ARC_RE=/\.(epub|pdf|mobi|azw3?|prc|kf8|fb2|fbz|cbz|docx|html?|xhtml|md|markdown|txt|text|zip|tar|tgz|gz)$/i,ARC_IMG=/\.(jpe?g|png|webp|gif|avif|bmp)$/i;
+const ARC_RE=/\.(epub|pdf|mobi|azw3?|prc|kf8|fb2|fbz|cbz|cbr|cb7|docx|html?|xhtml|md|markdown|txt|text|zip|tar|tgz|gz|rar|7z)$/i,ARC_IMG=/\.(jpe?g|png|webp|gif|avif|bmp)$/i;
 const arcJunk=n=>/(^|\/)(__MACOSX\/|\.)/.test(n)||/(^|\/)(thumbs\.db|desktop\.ini)$/i.test(n);
 const zipName=b=>{b=b instanceof Uint8Array?b:new Uint8Array(b);try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){return new TextDecoder('gb18030').decode(b)}};
 function untar(u8){const out=[],dec=new TextDecoder();let o=0,longName=null;
@@ -798,7 +798,25 @@ function untar(u8){const out=[],dec=new TextDecoder();let o=0,longName=null;
   if(longName){name=longName;longName=null}if(type==='0'||type==='\0')out.push({name,data})}
  return out}
 const leaf=n=>n.split('/').pop();
+/* RAR 与 7z：用 7-Zip 的 WebAssembly 版（7z-wasm，LGPL + unRAR 许可），随页面附带，用到时才载入 */
+const SZ_DIR='vendor/7z-wasm/';let SZ_BIN=null;
+async function load7z(){if(!window.SevenZip)await loadScript(SZ_DIR+'7zz.umd.js');
+ if(!SZ_BIN){const r=await fetch(SZ_DIR+'7zz.wasm');if(!r.ok)throw new Error('解压组件没载入');SZ_BIN=await r.arrayBuffer()}return SZ_BIN}
+async function un7z(f,buf){busy(true,`正在解压《${f.name}》…`);let bin;try{bin=await load7z()}catch(e){throw new Error('解 RAR / 7z 的组件没载入，请联网后再试')}
+ const log=[],sz=await SevenZip({wasmBinary:bin.slice(0),print:t=>log.push(t),printErr:t=>log.push(t),stdin:()=>null});
+ sz.FS.writeFile('/in.arc',new Uint8Array(buf));sz.FS.mkdir('/o');
+ try{sz.callMain(['x','/in.arc','-o/o','-y','-bd','-pshijuan-no-password'])}catch(e){}
+ const L=log.join('\n');if(/Wrong password|encrypted|Can not open encrypted/i.test(L))throw new Error('压缩包设了密码，拾卷解不开');
+ const out=[];const walk=d=>{for(const n of sz.FS.readdir(d)){if(n==='.'||n==='..')continue;const q=d+'/'+n;if(sz.FS.isDir(sz.FS.stat(q).mode))walk(q);else out.push({name:q.slice(3),data:sz.FS.readFile(q)})}};walk('/o');
+ if(!out.length)throw new Error(/Can ?not open|not archive|Unexpected end|Headers Error/i.test(L)?'压缩包坏了或不完整':'没解开这个压缩包');return out}
+async function pickBooks(f,ents){ents=ents.filter(e=>!arcJunk(e.name));const books=ents.filter(e=>ARC_RE.test(e.name)),imgs=ents.filter(e=>ARC_IMG.test(e.name));
+ const comic=imgs.length&&(/\.(cbr|cb7)$/i.test(f.name)||!books.length||imgs.length>=10&&books.every(e=>/\.(txt|html?|md)$/i.test(e.name)));
+ if(comic){await loadZip();const z=new JSZip();imgs.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})).forEach(e=>z.file(e.name,e.data));
+  return [new File([await z.generateAsync({type:'uint8array',compression:'STORE'})],f.name.replace(/\.[^.]+$/,'')+'.cbz')]}
+ if(books.length>500)throw new Error('压缩包里的文件太多了（超过 500 个）');return books.map(e=>new File([e.data],leaf(e.name)))}
 async function unpackArchive(f,buf,depth){if(depth>3)return null;const n=f.name.toLowerCase(),u=new Uint8Array(buf,0,Math.min(buf.byteLength,264));
+ const isRar=u[0]===0x52&&u[1]===0x61&&u[2]===0x72&&u[3]===0x21&&u[4]===0x1a&&u[5]===0x07,is7z=u[0]===0x37&&u[1]===0x7a&&u[2]===0xbc&&u[3]===0xaf&&u[4]===0x27&&u[5]===0x1c;
+ if(isRar||is7z)return pickBooks(f,await un7z(f,buf));
  if(u[0]===0x1f&&u[1]===0x8b){if(!self.DecompressionStream)throw new Error('这个浏览器解不开 gz');busy(true,`正在解压《${f.name}》…`);
   const out=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   return [new File([out],f.name.replace(/\.tgz$/i,'.tar').replace(/\.gz$/i,'')||'book.txt')]}
@@ -827,7 +845,7 @@ async function importFiles(list,opt={}){
    const m=await importFiles(arc,{fromLib:opt.fromLib,silent:true,inner:true,stat:st,depth:(opt.depth||0)+1});if(m)lastM=m;busy(true);continue}
   const key=fp(buf);
   const dup=metas.find(m=>m.key===key);if(dup){st.dup++;if(!opt.silent)toast(`《${dup.title}》已在架上`);lastM=lastM||dup;continue}
-  const type=await kindOf(f.name,buf);if(!type){toast(/\.(rar|cbr|7z)$/i.test(f.name)?`《${f.name}》是 RAR / 7z 压缩包，拾卷只会解 zip，请先解压或改存成 zip`:`《${f.name}》这种格式还认不得`);continue}
+  const type=await kindOf(f.name,buf);if(!type){toast(`《${f.name}》这种格式还认不得`);continue}
   const base=f.name.replace(/\.(fb2\.zip|[\w]+)$/i,'');
   const b=await parseAny(type,buf,base);
   let title=b.title||base,author=b.author||'';
