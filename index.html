@@ -809,7 +809,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
 <div id="shelf">
  <header class="top wrap">
   <div class="mark"><span class="seal" aria-hidden="true">灯</span><span>青灯</span></div>
-  <div class="acts"><span id="sync"><i></i><span>仅存本机</span></span><button class="btn ghost" id="bFind">找书</button><button class="btn ghost" id="bInstall" hidden>安装为应用</button><button class="btn ghost" id="bLib" hidden>书库文件夹</button><label class="btn" for="file" tabindex="0">收书</label><input id="file" type="file" multiple hidden><input id="dir" type="file" webkitdirectory multiple hidden></div>
+  <div class="acts"><span id="sync"><i></i><span>仅存本机</span></span><button class="btn ghost" id="bFind">找书</button><button class="btn ghost" id="bInstall" hidden>安装为应用</button><button class="btn ghost" id="bLib" hidden>书库文件夹</button><button class="btn ghost thm" id="bTheme" aria-label="切换到夜间">夜</button><label class="btn" for="file" tabindex="0">收书</label><input id="file" type="file" multiple hidden><input id="dir" type="file" webkitdirectory multiple hidden></div>
  </header>
  <nav class="tabbar" id="tabbar" aria-label="页面">
   <button data-pg="now" aria-label="在读"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5c3-1 6-1 9 1 3-2 6-2 9-1v13c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path d="M12 6.5v13"/></svg><span>在读</span></button>
@@ -881,6 +881,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
  <div class="row"><span>书眉</span><div class="opts" id="oHud"></div></div>
  <div class="row"><span>专注</span><div class="opts" id="oFo"></div></div>
  <div class="row"><span>宽屏</span><div class="opts" id="oSpread"></div></div>
+ <div class="row"><span>昼夜</span><div class="opts" id="oTheme"></div></div>
  <div class="row"><span>首页</span><div class="opts" id="oHome"></div><p class="hint">手机上的首页、书架、记录三页的样子。</p></div>
  <div class="row"><span>语速</span><div class="rng"><input type="range" id="oRate" min="0.6" max="1.8" step="0.1"><output id="vRate"></output></div></div>
  <div class="row"><span>对照</span><div class="opts" id="oTr"></div><p class="hint" id="trHint">每段原文下附译文，由 Claude 翻译；译过的章节存在本机。</p></div>
@@ -902,7 +903,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
 
 <script>
 let SAFE=false;try{const n=+(localStorage.getItem('shijuan.bootFail')||0);SAFE=n>=2;localStorage.setItem('shijuan.bootFail',String(n+1));setTimeout(()=>{try{localStorage.setItem('shijuan.bootFail','0')}catch(e){}},12000)}catch(e){}
-const BUILD='12-11 17:34';
+const BUILD='12-11 21:20';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_NATIVE?'青灯 App':window.SHIJUAN_STANDALONE?'青灯独立版':window.claude?'青灯 · Claude 版':'青灯网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
@@ -1653,6 +1654,14 @@ function placeTools(){const ids=['bConv','bZoom','bTts','bMark','bToc','bSet'],t
  if(phone){if(!tb){tb=document.createElement('div');tb.className='tbar';bot.append(tb)}['bToc','bMark','bTts','bZoom','bConv','bSet'].forEach(i=>tb.append($('#'+i)))}
  else{ids.forEach(i=>top.append($('#'+i)));tb?.remove()}}
 placeTools();addEventListener('resize',()=>{clearTimeout(placeTools.t);placeTools.t=setTimeout(placeTools,200)});
+const sysDark=matchMedia('(prefers-color-scheme: dark)');
+function isDark(){const t=S.theme||'auto';return t==='dark'||(t==='auto'&&sysDark.matches)}
+function applyTheme(){const t=S.theme||'auto',r=document.documentElement;if(t==='auto')delete r.dataset.theme;else r.dataset.theme=t;
+ const b=document.getElementById('bTheme');if(b){const d=isDark();b.textContent=d?'日':'夜';b.setAttribute('aria-label',d?'切换到日间':'切换到夜间')}
+ if(typeof R!=='undefined'&&R&&S.skin==='auto'){R.dataset.skin=isDark()?'ink':'paper'}try{setThemeColor()}catch(e){}}
+sysDark.addEventListener?.('change',()=>applyTheme());
+document.getElementById('bTheme')?.addEventListener('click',()=>{S.theme=isDark()?'light':'dark';saveS();applyTheme();try{renderSet()}catch(e){}});
+applyTheme();
 function applyLook(){if(S.font==='kai')loadKai();
  const dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
  R.dataset.skin=S.skin==='auto'?(dark?'ink':'paper'):S.skin;requestAnimationFrame(setThemeColor);flow.style.fontFamily=FONTS[S.font][1];
@@ -1851,6 +1860,7 @@ function renderSet(){
    `正在用 Claude 做：${use.length?use.join('、'):'（都关了）'}。点亮的才会用，点一下可开关。`+(mine?'Key 只存在本机。':''))+'文字识别、翻页都在本机完成，不需要 Claude。'}
  {const sk=S.skin==='auto'?'自动':(SKINS[S.skin]||[S.skin])[0],fo=(FONTS[S.font]||[S.font])[0];
   $('#setNow').innerHTML=`现在：<b>${esc(sk)}</b> · <b>${esc(fo)}</b> · <b>${S.size}</b> 号字 · 行距 <b>${(+S.lh).toFixed(1)}</b> · <b>${S.vertical?'竖排':'横排'}</b> · <b>${S.scroll?'滚动':'翻页'}</b>${S.scroll?'':` · 翻页效果 <b>${{slide:'滑动',curl:'卷页',fade:'淡入',none:'无'}[S.turn]||''}</b>`}${S.tr?` · 对照 <b>${esc((LANGS[S.tr]||[S.tr])[0])}</b>`:''}`}
+ $('#oTheme').innerHTML=[['auto','跟随系统'],['light','日间'],['dark','夜间']].map(([k,l])=>`<button data-thm="${k}" aria-pressed="${(S.theme||'auto')===k}">${l}</button>`).join('');
  $('#oHome').innerHTML=[['guji','古籍'],['poster','海报']].map(([k,l])=>`<button data-home="${k}" aria-pressed="${(S.home||'guji')===k}">${l}</button>`).join('');
  $('#oRate').value=S.rate||1;$('#vRate').textContent=(+(S.rate||1)).toFixed(1)+'×';
  $('#oSize').value=S.size;$('#vSize').textContent=S.size;$('#oLh').value=S.lh;$('#vLh').textContent=(+S.lh).toFixed(1);$('#oMg').value=S.mg;$('#vMg').textContent=(+S.mg).toFixed(1);
@@ -1858,6 +1868,7 @@ function renderSet(){
 function relayout(){if(!B)return;const fr=M?.pos?.ch===ch?(+M.pos.frac||0):0;applyLook();layout();if(sc()){const x=secEl(ch);if(!x){turn(()=>loadCh(ch,{frac:fr,touch:false}));return}setTop(x.offsetTop+fr*x.offsetHeight)}else{view.scrollTop=0;page=Math.round(fr*pages)}show(false)}
 $('#sheet').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ck){b.dataset.ck==='on'?ckConnect():ckDisconnect();return}
  if(b.dataset.home){S.home=b.dataset.home;saveS();renderSet();renderShelf();return}
+ if(b.dataset.thm){S.theme=b.dataset.thm;saveS();applyTheme();renderSet();return}
  if(b.dataset.aion){S.aiOn=b.dataset.aion==='1';saveS();renderSet();renderShelf();toast(S.aiOn?'已恢复使用 Claude':'已停用 Claude');return}
  if(b.dataset.aif){const k=b.dataset.aif,o=new Set(S.aiOff||[]);o.has(k)?o.delete(k):o.add(k);S.aiOff=[...o];saveS();renderSet();if(k==='cat')renderShelf();return}
  if(b.dataset.skin)S.skin=b.dataset.skin;else if(b.dataset.font)S.font=b.dataset.font;else if(b.dataset.v)S.vertical=b.dataset.v==='1';else if(b.dataset.sp)S.spread=b.dataset.sp==='1';else if(b.dataset.sm){const was=sc();S.scroll=b.dataset.sm==='1';if(S.scroll&&S.vertical)toast('滚动时按横排显示');if(B&&was!==sc()){saveS();renderSet();const fr=+M.pos.frac||0;applyLook();turn(()=>loadCh(ch,{frac:fr,touch:false}));return}}
