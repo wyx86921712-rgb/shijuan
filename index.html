@@ -694,6 +694,111 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
  #shelf:not([data-tab=lib]) #bFind{display:none}
  #sync{display:none}
 }
+
+/* ===== 手机首页两种风格：古籍（默认）与海报；电脑仍是单页 ===== */
+#gjNow,#gjRec{display:none}
+@media (max-width:700px){
+ html[data-home] #shelf[data-tab=now] :is(#cont,#strip,#recent,#poem){display:none!important}
+ html[data-home] #shelf[data-tab=now] #gjNow{display:block}
+ #shelf[data-tab=rec] #gjRec{display:block}
+ html[data-home=guji] #shelf[data-tab=rec] :is(#recH,#rec){display:none!important}
+ html[data-home=poster] #shelf[data-tab=rec] #recH{display:none!important}
+ html[data-home=guji] #shelf[data-tab=lib] #cats{margin-bottom:12px!important}
+ html[data-home=guji] .smb .cv{display:inline-block}
+}
+/* 古籍版框 */
+.gjp{position:relative;border:2px solid var(--ink);box-shadow:inset 0 0 0 3px var(--bg),inset 0 0 0 4px var(--ink);padding:16px 8px;margin-top:4px}
+.gjp.now{height:min(620px,calc(100svh - 250px));min-height:380px}
+.gjs{display:flex;flex-direction:row-reverse;height:100%;overflow:hidden}
+.gjp .c{writing-mode:vertical-rl;padding:0 10px;margin:0;border-left:1px solid color-mix(in srgb,var(--ink) 18%,transparent);font-size:16px;letter-spacing:.22em;line-height:1;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+.gjp .c:last-child{border-left:0}
+.gjp .c.t{font-size:34px;font-weight:700;letter-spacing:.16em;padding:0 14px}
+.gjp .c.m{color:var(--mute);font-size:13px}
+.gjp .c.q{font-size:17px;letter-spacing:.26em}
+.gjp .c.fish{color:#b8352a;font-size:13px;letter-spacing:.36em}
+.gjp .c.h{font-size:22px;font-weight:700;letter-spacing:.34em;padding:0 12px}
+.gjseal{position:absolute;left:16px;bottom:16px;width:46px;height:46px;background:#b8352a;color:#f6f1e6;display:grid;place-items:center;font-size:13px;line-height:1.15;text-align:center;border-radius:3px;transform:rotate(-3deg)}
+.gjempty{writing-mode:vertical-rl;margin:0 auto;font-size:16px;letter-spacing:.3em;color:var(--mute);height:100%}
+.gjbar{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
+.gjbar span{font-size:12px;color:var(--mute);letter-spacing:.2em}
+.gjgo{font-size:15px;letter-spacing:.4em;border-bottom:1px solid var(--ink);padding:0 0 4px;border-radius:0;min-height:36px;min-width:0;color:var(--ink)}
+/* 书目 */
+#grid.gjToc{display:block}
+.gjp.toc{height:min(560px,calc(100svh - 330px));min-height:360px;padding:14px 4px}
+.gjp.toc .gjs{flex-direction:row;direction:rtl;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.gjp.toc .gjs::-webkit-scrollbar{display:none}
+.gjp.toc .gjs>*{direction:ltr}
+.gjb{writing-mode:vertical-rl;direction:ltr;flex:none;height:100%;padding:0 9px;margin:0;min-width:0;min-height:0;border-radius:0;background:none;border-left:1px solid color-mix(in srgb,var(--ink) 18%,transparent);font-size:16px;letter-spacing:.18em;line-height:1.1;color:var(--ink);text-align:start;white-space:nowrap;overflow:hidden;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.gjb b{font-weight:500}
+.gjb small{font-size:11px;color:var(--mute);margin-top:12px;letter-spacing:.2em}
+.gjb.on{color:#b8352a}.gjb.on b::before{content:"● ";font-size:8px;vertical-align:middle}
+.gjb.dn b{color:var(--mute)}
+.gjb.gh{opacity:.55}
+.gjb:active{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+/* 记录：月历 + 读书日记 */
+.gjr{border:2px solid var(--ink);box-shadow:inset 0 0 0 3px var(--bg),inset 0 0 0 4px var(--ink);padding:16px 14px;margin-top:4px}
+.gjr .hdr{display:flex;align-items:baseline;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--ink)}
+.gjr .hdr b{font-size:44px;line-height:.9;font-weight:500}
+.gjr .hdr>span{font-size:12px;color:var(--mute);letter-spacing:.12em}
+.gjr .hdr em{margin-left:auto;font-style:normal;font-size:12px;color:var(--mute);letter-spacing:.06em;text-align:right;line-height:1.7}
+.gjr .hdr em i{font-style:normal;color:#b8352a}
+.gjr .hdr em button{min-height:0;min-width:0;font-size:12px;color:#b8352a;padding:0;border-bottom:1px solid currentColor;border-radius:0}
+.gjr .mon{display:flex;justify-content:space-between;align-items:center;margin:10px 0 4px}
+.gjr .mon b{font-size:15px;letter-spacing:.2em;font-weight:600}
+.gjr .mon button{min-height:36px;min-width:0;font-size:12px;color:var(--mute);padding:0 2px}
+.gjr .mon button[disabled]{opacity:.3}
+.gjr .cal{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--ink);border-left:1px solid color-mix(in srgb,var(--ink) 20%,transparent)}
+.gjr .cal>*{height:42px;border-right:1px solid color-mix(in srgb,var(--ink) 20%,transparent);border-bottom:1px solid color-mix(in srgb,var(--ink) 20%,transparent);position:relative;font-size:10px;color:var(--mute);padding:3px 4px;text-align:left;min-width:0;min-height:0;border-radius:0;background:none;font-style:normal;display:block;font-family:"EB Garamond","Noto Serif SC",serif;line-height:1}
+.gjr .cal i.w{height:auto;padding:6px 0;text-align:center;color:var(--ink);font-size:11px;border-bottom-color:var(--ink);font-family:inherit}
+.gjr .cal i.f{color:color-mix(in srgb,var(--ink) 18%,transparent)}
+.gjr .cal .d b{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);border-radius:50%;background:var(--ink)}
+.gjr .cal .d.t{color:#b8352a;font-weight:700}.gjr .cal .d.t b{background:#b8352a}
+.gjr .cal .d.fu{opacity:.35}
+.gjr .cal .d.sel{box-shadow:inset 0 0 0 1.5px #b8352a}
+.gjr .sum{display:flex;justify-content:space-between;margin-top:10px;font-size:11px;color:var(--mute);gap:6px}
+.gjr .sum b{color:var(--ink);font-size:13px;font-weight:500}
+.gjlh{margin-top:16px;display:flex;justify-content:space-between;align-items:baseline;font-size:13px;letter-spacing:.24em;font-weight:600;padding-bottom:5px;border-bottom:1px solid var(--ink)}
+.gjlh span{font-weight:400;letter-spacing:.06em;color:var(--mute);font-size:11px}
+.gjd{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:start;padding:9px 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
+.gjd .dt{font-size:12px;line-height:1.3;font-family:"EB Garamond","Noto Serif SC",serif}
+.gjd .dt small{display:block;font-size:10px;color:var(--mute);font-family:"Noto Serif SC",serif}
+.gjd .bn{font-size:14px;line-height:1.5;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.gjd .bn small{color:var(--mute);font-size:12px}
+.gjd .mn{font-size:16px;text-align:right;font-family:"EB Garamond","Noto Serif SC",serif}
+.gjd .mn small{font-size:10px;color:var(--mute);font-family:"Noto Serif SC",serif}
+.gjd.t .dt,.gjd.t .mn{color:#b8352a}
+.gjd.e .bn{color:color-mix(in srgb,var(--ink) 35%,transparent)}
+.gjd.q{border-bottom:0;padding-top:0}
+.gjmore{display:block;margin:10px auto 0;font-size:12px;color:var(--mute);letter-spacing:.2em;min-height:40px}
+.gjact{display:flex;justify-content:space-around;margin-top:8px;padding-top:6px;border-top:1px solid var(--ink)}
+.gjact button{font-size:13px;letter-spacing:.2em;color:var(--ink);min-height:44px;padding:0 4px}
+/* 海报 */
+.pst{position:relative;height:min(620px,calc(100svh - 200px));min-height:460px;overflow:hidden;margin-right:calc(-1*max(5vw,20px));margin-top:-6px}
+.pstc{position:absolute;right:-130px;top:-50px;width:320px;transform:rotate(10deg);z-index:0;pointer-events:none}
+.pstc .cover{box-shadow:-2px 4px 6px #0002,-18px 30px 50px -14px #0008,-40px 60px 90px -40px #000a!important}
+.pstt{position:absolute;left:2px;bottom:220px;margin:0;writing-mode:vertical-rl;font-size:36px;font-weight:700;letter-spacing:.16em;line-height:1.2;color:var(--ink);z-index:2;max-height:330px;overflow:hidden}
+.pstt small{font-size:13px;font-weight:400;color:var(--mute);margin-top:14px;letter-spacing:.5em}
+.pstm{position:absolute;left:2px;right:0;bottom:20px;z-index:2}
+.pline{height:2px;background:var(--line);width:200px;position:relative}
+.pline i{position:absolute;left:0;top:0;height:2px;background:#b8352a}
+.pstm>p{margin:8px 0 0;font-size:11px;color:var(--mute);letter-spacing:.14em}
+.pgo{margin-top:16px;height:46px;padding:0 28px;background:var(--ink);color:var(--bg);font-size:14px;letter-spacing:.34em;border-radius:0}
+.pstd{font-size:12px;letter-spacing:.14em}
+.pstd b{font-family:"EB Garamond",serif;font-size:22px;color:var(--ink);font-weight:500;margin-right:4px}
+.pr{padding-top:6px}
+.prn{margin:0;display:flex;align-items:baseline;gap:8px}
+.prn b{font-size:110px;line-height:.85;font-weight:500}
+.prn small{font-size:14px;color:var(--mute);letter-spacing:.24em}
+.prg{margin:8px 0 0;font-size:12px;color:var(--mute);letter-spacing:.24em}
+.prw{display:flex;gap:10px;align-items:flex-end;height:90px;margin-top:22px}
+.prw span{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%}
+.prw i{width:100%;max-width:22px;background:var(--ink);border-radius:1px}
+.prw span.t i{background:#b8352a}.prw span.f i{background:var(--line)}
+.prw em{font-style:normal;font-size:10px;color:var(--mute)}
+.pr3{display:grid;grid-template-columns:repeat(3,1fr);margin-top:24px;border-top:1px solid var(--ink)}
+.pr3 div{padding-top:12px}
+.pr3 b{display:block;font-size:30px;font-weight:500}
+.pr3 span{font-size:11px;color:var(--mute);letter-spacing:.2em}
 </style>
 </head>
 <body>
@@ -707,12 +812,13 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
   <button data-pg="lib" aria-label="书架"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="4" height="16" rx=".6"/><rect x="8.5" y="6" width="4" height="14" rx=".6"/><path d="M14.2 7.4l3.6-1 3.4 12.9-3.6 1z"/><path d="M2.5 20.5h19"/></svg><span>书架</span></button>
   <button data-pg="rec" aria-label="记录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><circle cx="12" cy="14.5" r="1.6" fill="currentColor" stroke="none"/></svg><span>记录</span></button>
  </nav>
- <div class="wrap"><section class="hero" id="cont"></section><section class="strip" id="strip" aria-label="今日读书"></section><section class="recent" id="recent"></section></div>
+ <div class="wrap"><section class="hero" id="cont"></section><section class="strip" id="strip" aria-label="今日读书"></section><section class="recent" id="recent"></section><section id="gjNow"></section></div>
  <main class="wrap">
   <div class="sh"><h2>书架<small class="num" id="stat"></small></h2><div class="shr"><input class="find" id="find" type="search" placeholder="寻书名或作者" aria-label="寻书"><button class="ic sortb" id="bSort" hidden></button><span class="lays" id="lays" hidden><button data-lay="group"></button><button data-lay="grid"></button><button data-lay="list"></button></span><button class="smb" id="bShelfMenu" aria-haspopup="true">排列</button></div></div>
   <div class="smenu" id="smenu" hidden></div>
   <div class="cats scroll" id="cats"></div>
   <div class="grid" id="grid"></div>
+  <section id="gjRec"></section>
   <h2 class="tabh" id="recH">读书记录</h2>
   <details class="rec" id="rec"><summary><b>读书记录</b><span>日历 · 每日目标 · 温故生词</span></summary><section class="dash" id="dash"></section></details>
   <p class="verse" id="poem"></p>
@@ -771,6 +877,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
  <div class="row"><span>书眉</span><div class="opts" id="oHud"></div></div>
  <div class="row"><span>专注</span><div class="opts" id="oFo"></div></div>
  <div class="row"><span>宽屏</span><div class="opts" id="oSpread"></div></div>
+ <div class="row"><span>首页</span><div class="opts" id="oHome"></div><p class="hint">手机上的首页、书架、记录三页的样子。</p></div>
  <div class="row"><span>语速</span><div class="rng"><input type="range" id="oRate" min="0.6" max="1.8" step="0.1"><output id="vRate"></output></div></div>
  <div class="row"><span>对照</span><div class="opts" id="oTr"></div><p class="hint" id="trHint">每段原文下附译文，由 Claude 翻译；译过的章节存在本机。</p></div>
  <div class="row" id="ckRow" hidden><span>Claude</span><div><div class="opts" id="oCk"></div><div class="opts" id="oCkF"></div></div><p class="hint" id="ckHint"></p></div>
@@ -791,7 +898,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
 
 <script>
 let SAFE=false;try{const n=+(localStorage.getItem('shijuan.bootFail')||0);SAFE=n>=2;localStorage.setItem('shijuan.bootFail',String(n+1));setTimeout(()=>{try{localStorage.setItem('shijuan.bootFail','0')}catch(e){}},12000)}catch(e){}
-const BUILD='12-11 16:29';
+const BUILD='12-11 17:23';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_NATIVE?'青灯 App':window.SHIJUAN_STANDALONE?'青灯独立版':window.claude?'青灯 · Claude 版':'青灯网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
@@ -809,7 +916,7 @@ const GREET=[[5,'夜深了，读一页便睡'],[8,'清晨，宜读一页清文']
 const g=GREET.find(x=>hr<x[0]);
 
 /* ---------- 设置 ---------- */
-const DEF={turn:'fade',goal:20,hud:'auto',focus:false,scroll:false,tr:'',skin:'auto',font:'song',size:19,lh:1.9,mg:1,vertical:false,spread:true};
+const DEF={home:'guji',turn:'fade',goal:20,hud:'auto',focus:false,scroll:false,tr:'',skin:'auto',font:'song',size:19,lh:1.9,mg:1,vertical:false,spread:true};
 let S;try{S={...DEF,...JSON.parse(localStorage.getItem('shijuan.set')||'{}')}}catch(e){S={...DEF}}
 const saveS=()=>{try{localStorage.setItem('shijuan.set',JSON.stringify(S))}catch(e){}};
 const FONTS={song:['宋体','"Noto Serif SC","Noto Serif CJK SC","Source Han Serif SC","Songti SC",SimSun,serif'],kai:['楷体','"LXGW WenKai Screen","Kaiti SC",KaiTi,serif'],hei:['黑体','-apple-system,"PingFang SC","Microsoft YaHei",sans-serif']};
@@ -1399,7 +1506,7 @@ async function renderShelf(){
  renderCats(all);
  const SORTS={recent:(a,b)=>(b.last||0)-(a.last||0)||(b.added||0)-(a.added||0),added:(a,b)=>(b.added||0)-(a.added||0),title:(a,b)=>a.title.localeCompare(b.title,'zh-Hans-CN')};
  const list=all.filter(m=>catMatch(m,VIEW.f)&&(!qv||(m.title+' '+(m.author||'')+' '+(m.tags||[]).join(' ')).toLowerCase().includes(qv))).sort(SORTS[VIEW.sort]||SORTS.recent);
- if(VIEW.f==='want'){$('#grid').innerHTML=wantHtml();shelfMetas=ms;renderDash([...ms,...ghosts]);return}
+ if(VIEW.f==='want'){$('#grid').className='grid';$('#grid').innerHTML=wantHtml();shelfMetas=ms;renderDash([...ms,...ghosts]);renderGj([...ms,...ghosts]);return}
  const G=$('#grid'),lay=VIEW.lay||'group',empty=`<p class="empty-shelf">${qv?'架上没有这本书。':VIEW.f!=='all'?'这一类里还没有书。点书名旁的「⋯」可以归类。':'书架空着，收一本书进来吧。'}</p>`;
  for(const b of document.querySelectorAll('#lays button'))b.setAttribute('aria-pressed',b.dataset.lay===lay);
  const cell=m=>{const pc=prog(m)*100;return`<div class="cell"><button class="book" data-open="${esc(m.id)}" aria-label="${m.ghost?'收入':'打开'}《${esc(m.title)}》">${coverHtml(m)}<span class="pbar"><i style="width:${pc.toFixed(1)}%"></i></span><div class="meta">${esc(m.title)}<span>${esc(m.author||'佚名')}${pc>=1?` · <span class="num" style="display:inline;font-size:14px">${Math.round(pc)}%</span>`:''}</span></div></button><button class="del" data-menu="${esc(m.id)}" aria-label="管理《${esc(m.title)}》">⋯</button></div>`};
@@ -1407,6 +1514,7 @@ async function renderShelf(){
  {const rs=recent.filter(m=>m!==cur).slice(0,10);$('#recent').innerHTML=rs.length?`<section class="srow"><div class="rh"><h3>最近读过<small>${rs.length}</small></h3><button class="more" data-pg="lib">全部书 ›</button></div><div class="rs">${rs.map(cell).join('')}</div></section>`:''}
  G.className='grid';
  if(!list.length)G.innerHTML=empty;
+ else if(GJ()){G.className='gjToc';G.innerHTML=tocHtml(list)}
  else if(lay==='list'){G.className='blist';G.innerHTML=list.map(lrow).join('')}
  else if(lay==='group'&&VIEW.f==='all'&&!qv&&list.length>=8){G.className='rows';
   const rows=[],rd=list.filter(m=>stateOf(m)==='reading');if(rd.length>1)rows.push(['在读','reading',rd]);
@@ -1414,10 +1522,23 @@ async function renderShelf(){
   const nn=list.filter(m=>catMatch(m,'_none'));if(nn.length)rows.push([cs.length?'未分类':'全部书',cs.length?'_none':'all',nn]);
   const MAX=18;G.innerHTML=rows.map(([t,f,ms2])=>`<section class="srow"><div class="rh"><h3>${esc(t)}<small>${ms2.length}</small></h3>${f&&ms2.length>3?`<button class="more" data-cat="${esc(f)}">全部 ›</button>`:''}</div><div class="rs">${ms2.slice(0,MAX).map(cell).join('')}${ms2.length>MAX?`<button class="tail" data-cat="${esc(f)}">还有 ${ms2.length-MAX} 本 ›</button>`:''}</div></section>`).join('')+(cs.length?'':`<p class="empty-shelf" style="padding:0">给书分了类，这里会按类一排一排放。可以点上面的「自动归类」。</p>`)}
  else G.innerHTML=list.map(cell).join('');
- shelfMetas=ms;renderDash([...ms,...ghosts]);setTimeout(stoLine,300);
+ shelfMetas=ms;renderDash([...ms,...ghosts]);renderGj([...ms,...ghosts]);setTimeout(stoLine,300);
 }
 $('#find').addEventListener('input',renderShelf);
+{let lpT=0,lpOn=false,x0=0,y0=0;const G=$('#grid'),stop=()=>clearTimeout(lpT);
+ G.addEventListener('pointerdown',e=>{const b=e.target.closest('.gjb');if(!b)return;lpOn=false;x0=e.clientX;y0=e.clientY;stop();lpT=setTimeout(()=>{lpOn=true;navigator.vibrate?.(10);openBookPop(b.dataset.sp,b)},520)});
+ G.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-x0)+Math.abs(e.clientY-y0)>10)stop()});
+ for(const ev of ['pointerup','pointercancel','pointerleave'])G.addEventListener(ev,stop);
+ G.addEventListener('click',e=>{if(lpOn&&e.target.closest('.gjb')){lpOn=false;e.stopPropagation();e.preventDefault()}},true);
+ G.addEventListener('contextmenu',e=>{const b=e.target.closest('.gjb');if(!b)return;e.preventDefault();openBookPop(b.dataset.sp,b)})}
 $('#shelf').addEventListener('click',async e=>{
+ {const g=e.target.closest('[data-gjday]');if(g){GJSEL=GJSEL===g.dataset.gjday?null:g.dataset.gjday;renderGj([...shelfMetas,...ghosts]);return}}
+ {const g=e.target.closest('[data-gjm]');if(g){GJM=new Date(GJM.getFullYear(),GJM.getMonth()+(+g.dataset.gjm),1);renderGj([...shelfMetas,...ghosts]);return}}
+ if(e.target.closest('[data-gjmore]')){GJN+=14;renderGj([...shelfMetas,...ghosts]);return}
+ {const g=e.target.closest('[data-gj]');if(g){const a=g.dataset.gj;
+  if(a==='goal'){const t=await askText('每天想读多少分钟？填 0 表示不设目标。',String(S.goal||0),false,3);if(t!==null){S.goal=Math.max(0,Math.min(600,parseInt(t,10)||0));saveS();renderShelf()}}
+  else if(a==='year')openYear(new Date().getFullYear());else if(a==='review')startReview();
+  else if(a==='home'){S.home=g.dataset.v;saveS();renderShelf();const m=$('#smenu');if(m)m.hidden=true}return}}
  {const pg=e.target.closest('[data-pg]');if(pg){setPg(pg.dataset.pg);return}}
  if(e.target.closest('[data-catmenu]')){openSMenu(e.target.closest('[data-catmenu]'),catMenuHtml([...shelfMetas,...ghosts]));return}
  if(e.target.closest('#bShelfMenu')){openSMenu($('#bShelfMenu'),viewMenuHtml());return}
@@ -1726,11 +1847,13 @@ function renderSet(){
    `正在用 Claude 做：${use.length?use.join('、'):'（都关了）'}。点亮的才会用，点一下可开关。`+(mine?'Key 只存在本机。':''))+'文字识别、翻页都在本机完成，不需要 Claude。'}
  {const sk=S.skin==='auto'?'自动':(SKINS[S.skin]||[S.skin])[0],fo=(FONTS[S.font]||[S.font])[0];
   $('#setNow').innerHTML=`现在：<b>${esc(sk)}</b> · <b>${esc(fo)}</b> · <b>${S.size}</b> 号字 · 行距 <b>${(+S.lh).toFixed(1)}</b> · <b>${S.vertical?'竖排':'横排'}</b> · <b>${S.scroll?'滚动':'翻页'}</b>${S.scroll?'':` · 翻页效果 <b>${{slide:'滑动',curl:'卷页',fade:'淡入',none:'无'}[S.turn]||''}</b>`}${S.tr?` · 对照 <b>${esc((LANGS[S.tr]||[S.tr])[0])}</b>`:''}`}
+ $('#oHome').innerHTML=[['guji','古籍'],['poster','海报']].map(([k,l])=>`<button data-home="${k}" aria-pressed="${(S.home||'guji')===k}">${l}</button>`).join('');
  $('#oRate').value=S.rate||1;$('#vRate').textContent=(+(S.rate||1)).toFixed(1)+'×';
  $('#oSize').value=S.size;$('#vSize').textContent=S.size;$('#oLh').value=S.lh;$('#vLh').textContent=(+S.lh).toFixed(1);$('#oMg').value=S.mg;$('#vMg').textContent=(+S.mg).toFixed(1);
 }
 function relayout(){if(!B)return;const fr=M?.pos?.ch===ch?(+M.pos.frac||0):0;applyLook();layout();if(sc()){const x=secEl(ch);if(!x){turn(()=>loadCh(ch,{frac:fr,touch:false}));return}setTop(x.offsetTop+fr*x.offsetHeight)}else{view.scrollTop=0;page=Math.round(fr*pages)}show(false)}
 $('#sheet').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ck){b.dataset.ck==='on'?ckConnect():ckDisconnect();return}
+ if(b.dataset.home){S.home=b.dataset.home;saveS();renderSet();renderShelf();return}
  if(b.dataset.aion){S.aiOn=b.dataset.aion==='1';saveS();renderSet();renderShelf();toast(S.aiOn?'已恢复使用 Claude':'已停用 Claude');return}
  if(b.dataset.aif){const k=b.dataset.aif,o=new Set(S.aiOff||[]);o.has(k)?o.delete(k):o.add(k);S.aiOff=[...o];saveS();renderSet();if(k==='cat')renderShelf();return}
  if(b.dataset.skin)S.skin=b.dataset.skin;else if(b.dataset.font)S.font=b.dataset.font;else if(b.dataset.v)S.vertical=b.dataset.v==='1';else if(b.dataset.sp)S.spread=b.dataset.sp==='1';else if(b.dataset.sm){const was=sc();S.scroll=b.dataset.sm==='1';if(S.scroll&&S.vertical)toast('滚动时按横排显示');if(B&&was!==sc()){saveS();renderSet();const fr=+M.pos.frac||0;applyLook();turn(()=>loadCh(ch,{frac:fr,touch:false}));return}}
@@ -1907,7 +2030,9 @@ $('#rvDel').onclick=()=>{if(!rcard)return;rcard.del=true;rcard.t=Date.now();rq.s
 /* ---------- 读书日历（参照 GitHub 贡献热力图） ---------- */
 let DAYS={};try{DAYS=JSON.parse(localStorage.getItem('shijuan.days')||'{}')||{}}catch(e){DAYS={}}
 const dkey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-function addSecs(n){const k=dkey(new Date());DAYS[k]=(DAYS[k]||0)+n;try{localStorage.setItem('shijuan.days',JSON.stringify(DAYS))}catch(e){}}
+let DAYBK={};try{DAYBK=JSON.parse(localStorage.getItem('shijuan.daybk')||'{}')||{}}catch(e){DAYBK={}}
+function addSecs(n){const k=dkey(new Date());DAYS[k]=(DAYS[k]||0)+n;try{localStorage.setItem('shijuan.days',JSON.stringify(DAYS))}catch(e){}
+ if(M){const b=M.key||M.id;(DAYBK[k]=DAYBK[k]||{})[b]=(DAYBK[k][b]||0)+n;const ks=Object.keys(DAYBK).sort();while(ks.length>420)delete DAYBK[ks.shift()];try{localStorage.setItem('shijuan.daybk',JSON.stringify(DAYBK))}catch(e){}}}
 function dayTotals(){const out={...DAYS};const rd=SY.remote.get('_stats')?.days;if(rd&&typeof rd==='object')for(const [k,v] of Object.entries(rd))if(v&&typeof v==='object')for(const [d,n] of Object.entries(v))if(d!==DEV)out[k]=(out[k]||0)+(+n||0);return out}
 function renderDash(all=[]){const tot=dayTotals(),today=new Date();today.setHours(0,0,0,0);const W=20,start=new Date(today);start.setDate(start.getDate()-((today.getDay()+6)%7)-(W-1)*7);
  let cells='',sum=0,week=0;const wkStart=new Date(today);wkStart.setDate(today.getDate()-((today.getDay()+6)%7));
@@ -2038,6 +2163,50 @@ try{CATS=JSON.parse(localStorage.getItem('shijuan.cats')||'[]');if(!Array.isArra
 try{VIEW={...VIEW,...JSON.parse(localStorage.getItem('shijuan.view')||'{}')}}catch(e){}
 const saveView=()=>{try{localStorage.setItem('shijuan.view',JSON.stringify(VIEW))}catch(e){}};
 const PHONE=matchMedia('(max-width:700px)');
+const GJ=()=>PHONE.matches&&(S.home||'guji')!=='poster';
+PHONE.addEventListener?.('change',()=>renderShelf());
+let GJM=null,GJSEL=null,GJN=14;
+const gjMin=sec=>{const m=Math.max(1,Math.round(sec/60));return m<60?`${m} 分钟`:`${Math.floor(m/60)} 小时${m%60?` ${m%60} 分`:''}`};
+function tocHtml(list){
+ return `<div class="gjp toc"><div class="gjs"><p class="c h">书目</p>${list.map(m=>{const st=stateOf(m);return `<button class="gjb${st==='reading'?' on':''}${st==='done'?' dn':''}${m.ghost?' gh':''}" data-open="${esc(m.id)}" data-sp="${esc(m.id)}" aria-label="《${esc(m.title)}》${esc(m.author||'')}，长按可管理"><b>${esc(m.title)}</b><small>${esc(m.author||'佚名')}</small></button>`}).join('')}</div></div>`}
+function renderGj(all){const gj=GJ();document.documentElement.dataset.home=gj?'guji':'poster';if(!$('#gjNow'))return;
+ const tot=dayTotals(),today=new Date();today.setHours(0,0,0,0);const tk=dkey(today),tm=Math.round((tot[tk]||0)/60),goal=S.goal||0;
+ let streak=0;{const c=new Date(today);if(!(tot[dkey(c)]>0))c.setDate(c.getDate()-1);while(tot[dkey(c)]>0){streak++;c.setDate(c.getDate()-1)}}
+ const real=all.filter(m=>!m.ghost),recent=real.filter(m=>m.last).sort((a,b)=>b.last-a.last),cur=recent[0]||real.find(m=>m.id!=='sample')||real[0];
+ const yr=today.getFullYear(),fin=all.filter(m=>m.doneAt&&new Date(m.doneAt).getFullYear()===yr).length;
+ /* 在读 */
+ let h='';
+ if(!cur)h=`<div class="gjp now"><p class="gjempty">书架空着，点右上角「收书」。</p></div>`;
+ else{const pct=Math.round(prog(cur)*100),where=cur.last?(cur.chTitle||'卷首'):'未读';
+  if(gj){const hl=liveHls(cur).filter(x=>x.text&&x.text.trim().length>3).sort((a,b)=>(b.t||0)-(a.t||0))[0];
+   const q=hl?hl.text.replace(/\s+/g,'').slice(0,39):'',qs=q?[q.slice(0,13),q.slice(13,26),q.slice(26,39)].filter(Boolean):[];
+   h=`<div class="gjp now"><div class="gjs"><p class="c fish">${esc(where)}</p><p class="c t">${esc(cur.title)}</p><p class="c m">${esc(cur.author||'佚名')}　著</p>${qs.map(x=>`<p class="c q">${esc(x)}</p>`).join('')}<p class="c m">读至 ${pct}%　今日 ${tm} 分钟</p></div><span class="gjseal">青灯<br>藏书</span></div><div class="gjbar"><button class="gjgo" data-open="${esc(cur.id)}">${cur.last?'继续读':'开始读'}</button><span>${streak?`连续 ${streak} 天`:''}</span></div>`}
+  else h=`<div class="pst"><div class="pstc">${coverHtml(cur)}</div><p class="pstt">${esc(cur.title)}<small>${esc(cur.author||'佚名')}</small></p><div class="pstm"><div class="pline"><i style="width:${Math.max(pct,1)}%"></i></div><p>${esc(where)} · 读了 ${pct}%</p><button class="pgo" data-open="${esc(cur.id)}">${cur.last?'继续读':'开始读'}</button><p class="pstd"><b>${tm}</b> / ${goal||'—'} 分钟 · 连续 ${streak} 天</p></div></div>`}
+ $('#gjNow').innerHTML=h;
+ /* 记录 */
+ if(!GJM)GJM=new Date(today.getFullYear(),today.getMonth(),1);
+ const byKey=new Map(all.map(m=>[m.key||m.id,m]));
+ const books=k=>Object.entries(DAYBK[k]||{}).sort((a,b)=>b[1]-a[1]).map(([b])=>byKey.get(b)?.title).filter(Boolean);
+ const row=(k,dt)=>{const s=tot[k]||0,bs=books(k),wd='日一二三四五六'[dt.getDay()];
+  return `<div class="gjd${k===tk?' t':''}${s?'':' e'}"><span class="dt">${dt.getMonth()+1}/${String(dt.getDate()).padStart(2,'0')}<small>周${wd}</small></span><span class="bn">${s?(bs.length?esc(bs[0])+(bs.length>1?`<small> · ${esc(bs.slice(1,3).join(' · '))}</small>`:''):'<small>—</small>'):'没有读'}</span><span class="mn">${s?`${Math.max(1,Math.round(s/60))}<small> 分</small>`:''}</span></div>`};
+ let wk=0;for(let i=0;i<7;i++){const d=new Date(today);d.setDate(today.getDate()-i);wk+=tot[dkey(d)]||0}
+ if(gj){
+  const Y=GJM.getFullYear(),Mo=GJM.getMonth(),nd=new Date(Y,Mo+1,0).getDate(),lead=(GJM.getDay()+6)%7,pd=new Date(Y,Mo,0).getDate();
+  let cal='一二三四五六日'.split('').map(w=>`<i class="w">${w}</i>`).join('');for(let i=lead;i>0;i--)cal+=`<i class="f">${pd-i+1}</i>`;
+  let rd=0,ms=0;for(let d=1;d<=nd;d++){const dt=new Date(Y,Mo,d),k=dkey(dt),sec=tot[k]||0,m=Math.round(sec/60);if(sec>0){rd++;ms+=sec}
+   const sz=m?Math.round(6+Math.min(m,60)/60*12):0;cal+=`<button class="d${k===tk?' t':''}${dt>today?' fu':''}${GJSEL===k?' sel':''}" data-gjday="${k}">${d}${m?`<b style="width:${sz}px;height:${sz}px"></b>`:''}</button>`}
+  let sel='';if(GJSEL){const [y,mo,d]=GJSEL.split('-').map(Number),dt=new Date(y,mo-1,d);const hls=[];for(const m of real)for(const x of liveHls(m))if(x.t&&dkey(new Date(x.t))===GJSEL&&x.text)hls.push(x.text.replace(/\s+/g,' ').slice(0,60));
+   sel=`<div class="gjlh">${mo} 月 ${d} 日 · 周${'日一二三四五六'[dt.getDay()]}<span>${tot[GJSEL]?gjMin(tot[GJSEL]):'没有读'}</span></div>${row(GJSEL,dt)}${hls.slice(0,2).map(t=>`<div class="gjd q"><span class="dt"><small>划线</small></span><span class="bn"><small>「${esc(t)}」</small></span><span></span></div>`).join('')}`}
+  let log='';for(let i=0;i<GJN;i++){const dt=new Date(today);dt.setDate(today.getDate()-i);log+=row(dkey(dt),dt)}
+  $('#gjRec').innerHTML=`<div class="gjr"><div class="hdr"><b class="num">${tm}</b><span>分钟 · 今天</span><em>${goal?`目标 ${goal} 分钟 · ${tm>=goal?'<i>已读满</i>':`还差 <i>${goal-tm}</i>`}`:'<button data-gj="goal">设每日目标</button>'}<br>${streak?`连续 ${streak} 天`:'今天读一页吧'}</em></div>
+   <div class="mon"><button data-gjm="-1">‹ ${new Date(Y,Mo-1,1).getMonth()+1} 月</button><b>${Y===yr?'':Y+' 年 '}${Mo+1} 月</b><button data-gjm="1"${Y===yr&&Mo>=today.getMonth()?' disabled':''}>${new Date(Y,Mo+1,1).getMonth()+1} 月 ›</button></div>
+   <div class="cal">${cal}</div>
+   <div class="sum"><span>本月读书 <b>${rd}</b> 天</span><span>共 <b>${ms?gjMin(ms):'0 分钟'}</b></span><span>今年读完 <b>${fin}</b> 本</span></div>
+   ${sel}<div class="gjlh">读书日记<span>近 7 天 ${wk?gjMin(wk):'0 分钟'}</span></div>${log}<button class="gjmore" data-gjmore>再往前看</button>
+   <div class="gjact"><button data-gj="goal">调整目标</button><button data-gj="year">年度回顾</button><button data-gj="review">温故生词${liveVoc().filter(x=>(x.due||0)<=Date.now()).length?` · ${liveVoc().filter(x=>(x.due||0)<=Date.now()).length}`:''}</button></div></div>`}
+ else{let bars='',mx=1;const ws=[];const mon=new Date(today);mon.setDate(today.getDate()-((today.getDay()+6)%7));for(let i=0;i<7;i++){const d=new Date(mon);d.setDate(mon.getDate()+i);const m=Math.round((tot[dkey(d)]||0)/60);ws.push([m,+d===+today,d>today]);mx=Math.max(mx,m)}
+  bars=ws.map(([m,t,f],i)=>`<span class="${t?'t':''}${f?' f':''}"><i style="height:${m?Math.max(6,Math.round(m/mx*60)):3}px"></i><em>${'一二三四五六日'[i]}</em></span>`).join('');
+  $('#gjRec').innerHTML=`<div class="pr"><p class="prn"><b class="num">${tm}</b><small>分钟 · 今天</small></p><p class="prg">${goal?`目标 ${goal} 分钟`:''}</p><div class="prw">${bars}</div><div class="pr3"><div><b class="num">${streak}</b><span>连续天数</span></div><div><b class="num">${fin}</b><span>今年读完</span></div><div><b class="num">${wk?Math.round(wk/60):0}</b><span>近 7 天分钟</span></div></div></div>`}}
 function setPg(t,top=true){VIEW.tab=t;saveView();const sh=$('#shelf');sh.dataset.tab=t;if(t==='rec')$('#rec').open=true;
  for(const b of document.querySelectorAll('#tabbar [data-pg]'))b.toggleAttribute('aria-current',b.dataset.pg===t),b.dataset.pg===t&&b.setAttribute('aria-current','page');
  const m=$('#smenu');if(m)m.hidden=true;if(top)scrollTo({top:0})}
@@ -2054,11 +2223,14 @@ function renderCats(all){const cats=allCats(all);if(!SMART.some(x=>x[0]===VIEW.f
  let h=SMART.map(([k,l])=>chip(k,l,k==='want'?liveWant().length:all.filter(m=>catMatch(m,k)).length)).join('');
  h+=`<button class="catb" data-catmenu aria-pressed="${inCat}">${inCat?esc(cn)+`<small>${all.filter(m=>catMatch(m,VIEW.f)).length}</small>`:'分类'}<span class="cv">⌄</span></button>`;
  $('#cats').innerHTML=h;$('#bSort').textContent=SORTN[VIEW.sort]||'最近阅读';
- $('#bShelfMenu').innerHTML=`${LAYN[VIEW.lay||'group']} · ${SORTN[VIEW.sort]||'最近阅读'}<span class="cv">⌄</span>`}
+ $('#bShelfMenu').innerHTML=`${typeof GJ==='function'&&GJ()?'书目':LAYN[VIEW.lay||'group']} · ${SORTN[VIEW.sort]||'最近阅读'}<span class="cv">⌄</span>`}
 function catMenuHtml(all){const cats=allCats(all),n=c=>all.filter(m=>catMatch(m,c)).length,nn=n('_none');
  let h=`<p class="mh">分类</p><div class="ml">`+(cats.length?cats.map(c=>`<button data-cat="${esc(c)}" aria-pressed="${VIEW.f===c}">${esc(c)}<small>${n(c)}</small></button>`).join(''):'<span class="me">还没有分类</span>')+(cats.length&&nn?`<button data-cat="_none" aria-pressed="${VIEW.f==='_none'}">未分类<small>${nn}</small></button>`:'')+(PRIV?`<button data-cat="私密" aria-pressed="${VIEW.f==='私密'}">私密<small>${n('私密')}</small></button>`:'')+`</div>`;
  h+=`<div class="ma">`+(nn&&all.some(m=>!m.ghost&&m.id!=='sample'&&!(m.tags||[]).length)?`<button data-cat-ai>${AI('cat')?'让 Claude 归类':'自动归类'}</button>`:'')+`<button data-cat-new>新建分类</button>`+(cats.includes(VIEW.f)?`<button data-cat-edit>重命名或删除「${esc(VIEW.f)}」</button>`:'')+(PRIV?`<button data-priv-lock>锁上私密书架</button>`:`<button data-priv>打开私密书架</button>`)+`</div>`;return h}
-function viewMenuHtml(){const L=VIEW.lay||'group',O=VIEW.sort||'recent';
+function viewMenuHtml(){const L=VIEW.lay||'group',O=VIEW.sort||'recent',H=S.home||'guji';const homeSec=`<p class="mh">首页风格</p><div class="mo">${[['guji','古籍'],['poster','海报']].map(([k,l])=>`<button data-gj="home" data-v="${k}" aria-pressed="${H===k}">${l}</button>`).join('')}</div>`;
+ if(typeof GJ==='function'&&GJ())return homeSec+`<p class="mh">排序</p><div class="mo">${Object.entries(SORTN).map(([k,l])=>`<button data-sort="${k}" aria-pressed="${O===k}">${l}</button>`).join('')}</div>`;
+ return homeSec+viewMenuHtml0()}
+function viewMenuHtml0(){const L=VIEW.lay||'group',O=VIEW.sort||'recent';
  return `<p class="mh">样式</p><div class="mo">${Object.entries(LAYN).map(([k,l])=>`<button data-lay="${k}" aria-pressed="${L===k}">${l}</button>`).join('')}</div><p class="mh">排序</p><div class="mo">${Object.entries(SORTN).map(([k,l])=>`<button data-sort="${k}" aria-pressed="${O===k}">${l}</button>`).join('')}</div>`}
 function openSMenu(btn,html){const m=$('#smenu');if(!m.hidden&&m.dataset.for===btn.id+btn.className){m.hidden=true;return}m.dataset.for=btn.id+btn.className;m.innerHTML=html;m.hidden=false;
  const r=btn.getBoundingClientRect(),w=Math.min(320,innerWidth-24);m.style.width=w+'px';m.style.left=Math.max(12,Math.min(innerWidth-w-12,r.left))+'px';m.style.top=(r.bottom+8)+'px'}
