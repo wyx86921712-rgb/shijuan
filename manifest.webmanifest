@@ -1,7 +1,7 @@
 {
- "name": "拾卷",
- "short_name": "拾卷",
- "description": "一个人的书斋",
+ "name": "青灯",
+ "short_name": "青灯",
+ "description": "一盏灯，一卷书",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

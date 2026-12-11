@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-Hans">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>拾卷</title>
+<title>青灯</title>
 <script>window.SHIJUAN_STANDALONE=1</script>
 <style>#bInstall,#bLib{display:none!important}</style>
 <link rel="manifest" href="manifest.webmanifest">
@@ -13,7 +13,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="拾卷">
+<meta name="apple-mobile-web-app-title" content="青灯">
+<link href="vendor/fonts/noto-serif-sc/400.css" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="vendor/fonts/noto-serif-sc/600.css" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* VOICE  克制、安静、留白：东方的意境，世界通行的版式秩序
    IDEA   一家安静书店的橱窗：正在读的书立在窗前，其余在架上；每本书有一张纹样书封
@@ -273,6 +275,14 @@ mark.hl{color:inherit;border-radius:2px;cursor:pointer;padding:.05em 0}
 #flow.focusing :is(p,h1,h2,h3,h4,li,blockquote){opacity:.26;transition:opacity .45s ease}
 #flow.focusing :is(p,h1,h2,h3,h4,li,blockquote).fo{opacity:1}
 html.inapp .top,html.inapp #reader>.run:first-child,html.inapp .chrome.top{-webkit-app-region:drag;app-region:drag}
+/* 手机上把常用按钮放到底部，单手拇指就够得着（大屏手机尤其需要） */
+ /* 横屏时灵动岛在侧边：书架、阅读页与菜单都让开左右安全区 */
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+#reader{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);box-sizing:border-box}
+#reader .chrome{left:env(safe-area-inset-left);right:env(safe-area-inset-right)}
+.chrome.bot .tbar{width:100%;display:flex;justify-content:space-around;align-items:center;margin-top:4px;padding-top:4px;border-top:1px solid var(--pline)}
+.chrome.bot .tbar .ic{min-height:44px;min-width:48px;padding:0 6px;font-size:15px;letter-spacing:.12em}
+.chrome.bot .tbar .ic[hidden]{display:none}
 html.inapp .top :is(button,label,input,a),html.inapp .chrome.top button{-webkit-app-region:no-drag;app-region:no-drag}
 html.mac.inapp .top{padding-left:max(5vw,88px);padding-top:16px}
 html.mac.inapp #reader>.run:first-child{padding-left:max(5vw,88px)}
@@ -382,7 +392,7 @@ html.mac.inapp .chrome.top{padding-left:84px}
 <body>
 <div id="shelf">
  <header class="top wrap">
-  <div class="mark"><span class="seal" aria-hidden="true">拾</span><span>拾卷</span></div>
+  <div class="mark"><span class="seal" aria-hidden="true">灯</span><span>青灯</span></div>
   <div class="acts"><span id="sync"><i></i><span>仅存本机</span></span><button class="btn ghost" id="bFind">找书</button><button class="btn ghost" id="bInstall" hidden>安装为应用</button><button class="btn ghost" id="bLib" hidden>书库文件夹</button><label class="btn" for="file" tabindex="0">收书</label><input id="file" type="file" multiple hidden><input id="dir" type="file" webkitdirectory multiple hidden></div>
  </header>
  <div class="wrap"><section class="hero" id="cont"></section><p class="verse" id="poem"></p><section class="dash" id="dash"></section></div>
@@ -464,10 +474,10 @@ html.mac.inapp .chrome.top{padding-left:84px}
 
 <script>
 let SAFE=false;try{const n=+(localStorage.getItem('shijuan.bootFail')||0);SAFE=n>=2;localStorage.setItem('shijuan.bootFail',String(n+1));setTimeout(()=>{try{localStorage.setItem('shijuan.bootFail','0')}catch(e){}},12000)}catch(e){}
-const BUILD='12-11 01:27';
+const BUILD='12-11 11:56';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
-function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_NATIVE?'拾卷 App':window.SHIJUAN_STANDALONE?'拾卷独立版':window.claude?'拾卷 · Claude 版':'拾卷网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
+function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_NATIVE?'青灯 App':window.SHIJUAN_STANDALONE?'青灯独立版':window.claude?'青灯 · Claude 版':'青灯网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -544,7 +554,7 @@ const titleFrom=(toc,n,fb)=>{let last='';return [...Array(n)].map((_,i)=>{const 
 
 /* ---------- 内置样书 ---------- */
 const SAMPLE={title:'山月小集',author:'陶渊明 等',chapters:[
-['卷首语','拾卷',['这是一册随架附赠的小书，收古文诗赋五篇，供你试读。','翻页：点按页面右侧向后，左侧向前；手机上左右滑动亦可；电脑上用方向键、空格或鼠标滚轮。','点按页面中间，书眉处会浮出“目录”“书签”“设置”。设置里可换纸色、字体、字号、行距，也可改为竖排，像读一册刻本。','收书：回到书架，点“收书入架”。EPUB、PDF、MOBI、AZW3、FB2、CBZ 漫画、DOCX、HTML、Markdown、TXT 都认得。TXT 会自动分出卷与章。','数据：书、进度、划线都只存在这台设备里。书架底部的「备份全部」能把它们打成一个 zip，换设备时用「从备份恢复」带过去。']],
+['卷首语','青灯',['这是一册随架附赠的小书，收古文诗赋五篇，供你试读。','翻页：点按页面右侧向后，左侧向前；手机上左右滑动亦可；电脑上用方向键、空格或鼠标滚轮。','点按页面中间，会浮出“目录”“书签”“设置”（手机上在下方，拇指就够得着）。设置里可换纸色、字体、字号、行距，也可改为竖排，像读一册刻本。','收书：回到书架，点“收书入架”。EPUB、PDF、MOBI、AZW3、FB2、CBZ 漫画、DOCX、HTML、Markdown、TXT 都认得。TXT 会自动分出卷与章。','数据：书、进度、划线都只存在这台设备里。书架底部的「备份全部」能把它们打成一个 zip，换设备时用「从备份恢复」带过去。']],
 ['桃花源记','晋 · 陶渊明',['晋太元中，武陵人捕鱼为业。缘溪行，忘路之远近。忽逢桃花林，夹岸数百步，中无杂树，芳草鲜美，落英缤纷。渔人甚异之，复前行，欲穷其林。','林尽水源，便得一山，山有小口，仿佛若有光。便舍船，从口入。初极狭，才通人。复行数十步，豁然开朗。土地平旷，屋舍俨然，有良田、美池、桑竹之属。阡陌交通，鸡犬相闻。其中往来种作，男女衣着，悉如外人。黄发垂髫，并怡然自乐。','见渔人，乃大惊，问所从来。具答之。便要还家，设酒杀鸡作食。村中闻有此人，咸来问讯。自云先世避秦时乱，率妻子邑人来此绝境，不复出焉，遂与外人间隔。问今是何世，乃不知有汉，无论魏晋。此人一一为具言所闻，皆叹惋。余人各复延至其家，皆出酒食。停数日，辞去。此中人语云：“不足为外人道也。”','既出，得其船，便扶向路，处处志之。及郡下，诣太守，说如此。太守即遣人随其往，寻向所志，遂迷，不复得路。','南阳刘子骥，高尚士也，闻之，欣然规往。未果，寻病终。后遂无问津者。']],
 ['春江花月夜','唐 · 张若虚',['春江潮水连海平，海上明月共潮生。','滟滟随波千万里，何处春江无月明。','江流宛转绕芳甸，月照花林皆似霰。','空里流霜不觉飞，汀上白沙看不见。','江天一色无纤尘，皎皎空中孤月轮。','江畔何人初见月？江月何年初照人？','人生代代无穷已，江月年年望相似。','不知江月待何人，但见长江送流水。','白云一片去悠悠，青枫浦上不胜愁。','谁家今夜扁舟子？何处相思明月楼？','可怜楼上月徘徊，应照离人妆镜台。','玉户帘中卷不去，捣衣砧上拂还来。','此时相望不相闻，愿逐月华流照君。','鸿雁长飞光不度，鱼龙潜跃水成文。','昨夜闲潭梦落花，可怜春半不还家。','江水流春去欲尽，江潭落月复西斜。','斜月沉沉藏海雾，碣石潇湘无限路。','不知乘月几人归，落月摇情满江树。'],true],
 ['前赤壁赋','宋 · 苏轼',['壬戌之秋，七月既望，苏子与客泛舟游于赤壁之下。清风徐来，水波不兴。举酒属客，诵明月之诗，歌窈窕之章。少焉，月出于东山之上，徘徊于斗牛之间。白露横江，水光接天。纵一苇之所如，凌万顷之茫然。浩浩乎如冯虚御风，而不知其所止；飘飘乎如遗世独立，羽化而登仙。','于是饮酒乐甚，扣舷而歌之。歌曰：“桂棹兮兰桨，击空明兮溯流光。渺渺兮予怀，望美人兮天一方。”客有吹洞箫者，倚歌而和之。其声呜呜然，如怨如慕，如泣如诉；余音袅袅，不绝如缕。舞幽壑之潜蛟，泣孤舟之嫠妇。','苏子愀然，正襟危坐而问客曰：“何为其然也？”客曰：“‘月明星稀，乌鹊南飞’，此非曹孟德之诗乎？西望夏口，东望武昌，山川相缪，郁乎苍苍，此非孟德之困于周郎者乎？方其破荆州，下江陵，顺流而东也，舳舻千里，旌旗蔽空，酾酒临江，横槊赋诗，固一世之雄也，而今安在哉？况吾与子渔樵于江渚之上，侣鱼虾而友麋鹿，驾一叶之扁舟，举匏樽以相属。寄蜉蝣于天地，渺沧海之一粟。哀吾生之须臾，羡长江之无穷。挟飞仙以遨游，抱明月而长终。知不可乎骤得，托遗响于悲风。”','苏子曰：“客亦知夫水与月乎？逝者如斯，而未尝往也；盈虚者如彼，而卒莫消长也。盖将自其变者而观之，则天地曾不能以一瞬；自其不变者而观之，则物与我皆无尽也，而又何羡乎！且夫天地之间，物各有主，苟非吾之所有，虽一毫而莫取。惟江上之清风，与山间之明月，耳得之而为声，目遇之而成色，取之无禁，用之不竭，是造物者之无尽藏也，而吾与子之所共适。”','客喜而笑，洗盏更酌。肴核既尽，杯盘狼籍。相与枕藉乎舟中，不知东方之既白。']],
@@ -852,7 +862,7 @@ async function un7z(f,buf){busy(true,`正在解压《${f.name}》…`);let bin;t
  const log=[],sz=await SevenZip({wasmBinary:bin.slice(0),print:t=>log.push(t),printErr:t=>log.push(t),stdin:()=>null});
  sz.FS.writeFile('/in.arc',new Uint8Array(buf));sz.FS.mkdir('/o');
  try{sz.callMain(['x','/in.arc','-o/o','-y','-bd','-pshijuan-no-password'])}catch(e){}
- const L=log.join('\n');if(/Wrong password|encrypted|Can not open encrypted/i.test(L))throw new Error('压缩包设了密码，拾卷解不开');
+ const L=log.join('\n');if(/Wrong password|encrypted|Can not open encrypted/i.test(L))throw new Error('压缩包设了密码，青灯解不开');
  const out=[];const walk=d=>{for(const n of sz.FS.readdir(d)){if(n==='.'||n==='..')continue;const q=d+'/'+n;if(sz.FS.isDir(sz.FS.stat(q).mode))walk(q);else out.push({name:q.slice(3),data:sz.FS.readFile(q)})}};walk('/o');
  if(!out.length)throw new Error(/Can ?not open|not archive|Unexpected end|Headers Error/i.test(L)?'压缩包坏了或不完整':'没解开这个压缩包');return out}
 async function pickBooks(f,ents){ents=ents.filter(e=>!arcJunk(e.name));const books=ents.filter(e=>ARC_RE.test(e.name)),imgs=ents.filter(e=>ARC_IMG.test(e.name));
@@ -869,7 +879,7 @@ async function unpackArchive(f,buf,depth){if(depth>3)return null;const n=f.name.
  if(/\.tar$/.test(n)||(u.length>=262&&new TextDecoder().decode(u.subarray(257,262))==='ustar')){
   return untar(new Uint8Array(buf)).filter(e=>!arcJunk(e.name)&&ARC_RE.test(e.name)).map(e=>new File([e.data],leaf(e.name)))}
  if(u[0]!==0x50||u[1]!==0x4b||/\.(epub|docx|cbz|fbz|fb2\.zip)$/.test(n))return null;
- await loadZip();let z;try{z=await JSZip.loadAsync(buf,{decodeFileName:zipName})}catch(e){throw new Error(/encrypt/i.test(e.message)?'压缩包设了密码，拾卷解不开':'压缩包坏了或不完整')}
+ await loadZip();let z;try{z=await JSZip.loadAsync(buf,{decodeFileName:zipName})}catch(e){throw new Error(/encrypt/i.test(e.message)?'压缩包设了密码，青灯解不开':'压缩包坏了或不完整')}
  const ns=Object.keys(z.files);if(ns.includes('META-INF/container.xml')||ns.includes('word/document.xml')||ns.includes('mimetype'))return null;
  const es=Object.values(z.files).filter(e=>!e.dir&&!arcJunk(e.name)),books=es.filter(e=>ARC_RE.test(e.name)),imgs=es.filter(e=>ARC_IMG.test(e.name)).length;
  if(!books.length)return imgs?null:[];
@@ -883,7 +893,7 @@ function impWhy(e){const m=String(e&&(e.message||e.name)||e);
  if(/NotReadable|I\/O read/i.test(m+(e&&e.name)))return '读不到这个文件（如果在 iCloud 里，先下载到本机）';
  if(/Corrupted zip|end of central directory|Invalid PDF|InvalidPDF|bad XRef|Unexpected end/i.test(m))return '文件损坏或不完整';
  if(/password|encrypt/i.test(m))return '文件设了密码';
- if(/DRM|EXTH.*encrypt|Encrypted/i.test(m))return '有版权保护（DRM），拾卷打不开';
+ if(/DRM|EXTH.*encrypt|Encrypted/i.test(m))return '有版权保护（DRM），青灯打不开';
  return m.slice(0,120)}
 function showImpErr(list){$('#ieBody').innerHTML=`<p class="hint2">下面这些没有收进书架，其他的都收好了。</p>`+list.map(([n,w])=>`<div class="fr"><div><b>${esc(n)}</b><small>${esc(w)}</small></div></div>`).join('');openPanel('#impErr')}
 $('#impErr').addEventListener('click',e=>{if(e.target.id==='ieClose')closePanels()});
@@ -939,7 +949,7 @@ addEventListener('drop',async e=>{e.preventDefault();dragN=0;$('#drop').classLis
  if(fl.length)importFiles(fl)});
 /* ---------- 收整个文件夹：按钮选文件夹，或把文件夹拖进来；子文件夹一并找 ---------- */
 const IOSDEV=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-{const bd=$('#bDir'),tip=$('#dirTip');if(bd)bd.onclick=()=>$('#dir').click();
+{const bd=$('#bDir'),tip=$('#dirTip'),NATF=window.SHIJUAN_NATIVE&&window.webkit?.messageHandlers?.shijuan;if(bd)bd.onclick=NATF?async()=>{const n=await NATF.postMessage({cmd:'pickFolder'}).catch(()=>-1);if(n===0)toast('这个文件夹里没有认得的书')}:()=>$('#dir').click();if(!NATF)
  if(tip&&(IOSDEV||!('webkitdirectory' in document.createElement('input'))))tip.textContent=IOSDEV?'iPhone 上可在「文件」App 里长按文件夹选「压缩」，再把 zip 收进来。':'可把整个文件夹压成 zip 再收进来。'}
 $('#dir').onchange=async e=>{const inp=e.target;try{await importFolder([...inp.files].map(f=>({f,p:f.webkitRelativePath||f.name})))}finally{inp.value=''}};
 async function walkEntries(ents,out){for(const en of ents){if(out.length>5000)return;
@@ -1173,7 +1183,14 @@ function setThemeColor(){let m=document.querySelector('meta[name=theme-color]');
   const dy=(e.touches[0]?.clientY||0)-ty;let el=e.target;
   while(el&&el!==document.body&&el!==document.documentElement){if(el.nodeType===1){const cs=getComputedStyle(el);if(/(auto|scroll)/.test(cs.overflowY)&&el.scrollHeight>el.clientHeight+1){if((dy>0&&el.scrollTop<=0)||(dy<0&&el.scrollTop+el.clientHeight>=el.scrollHeight-1))e.preventDefault();return}}el=el.parentElement}
   e.preventDefault()},{passive:false})}
-function applyLook(){
+/* 独立版与 App：楷体（霞鹜文楷）只在选用时才载入 */
+function loadKai(){if(!window.SHIJUAN_STANDALONE||document.getElementById('kaiCss'))return;const l=document.createElement('link');l.id='kaiCss';l.rel='stylesheet';l.href='vendor/fonts/wenkai/wenkai.css';document.head.append(l)}
+function placeTools(){const ids=['bConv','bZoom','bTts','bMark','bToc','bSet'],top=$('.chrome.top'),bot=$('.chrome.bot');let tb=bot.querySelector('.tbar');
+ const phone=matchMedia('(pointer:coarse)').matches&&innerWidth<=700;
+ if(phone){if(!tb){tb=document.createElement('div');tb.className='tbar';bot.append(tb)}['bToc','bMark','bTts','bZoom','bConv','bSet'].forEach(i=>tb.append($('#'+i)))}
+ else{ids.forEach(i=>top.append($('#'+i)));tb?.remove()}}
+placeTools();addEventListener('resize',()=>{clearTimeout(placeTools.t);placeTools.t=setTimeout(placeTools,200)});
+function applyLook(){if(S.font==='kai')loadKai();
  const dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
  R.dataset.skin=S.skin==='auto'?(dark?'ink':'paper'):S.skin;requestAnimationFrame(setThemeColor);flow.style.fontFamily=FONTS[S.font][1];
  flow.style.setProperty('--fs',S.size+'px');flow.style.setProperty('--lh',S.lh);flow.classList.toggle('v',isV());flow.classList.toggle('fx',!!B?.fixed);
@@ -1361,7 +1378,7 @@ function renderSet(){
  $('#oDir').innerHTML=`<button data-v="0" aria-pressed="${!S.vertical}">横排</button><button data-v="1" aria-pressed="${S.vertical}">竖排</button>`;
  $('#oSpread').innerHTML=`<button data-sp="1" aria-pressed="${S.spread}">双页</button><button data-sp="0" aria-pressed="${!S.spread}">单页</button>`;
  $('#oTr').innerHTML=`<button data-tr="" aria-pressed="${!S.tr}">关</button>`+Object.entries(LANGS).map(([k,v])=>`<button data-tr="${k}" aria-pressed="${S.tr===k}">${v[0]}</button>`).join('');
- $('#trHint').textContent=SAMP?'每段原文下附译文，由 Claude 翻译；译过的章节存在本机。':LTR.ok?'每段原文下附译文，由本机浏览器离线翻译（第一次会下载语言包）。文言译白话需要连接 Claude。':STANDALONE?'这个浏览器没有本机翻译：Mac 上用 Chrome 打开就有；iPhone 可用系统的「翻译」。也可以在下面连接 Claude。':'需要在 Claude 里打开拾卷，才能用翻译。';
+ $('#trHint').textContent=SAMP?'每段原文下附译文，由 Claude 翻译；译过的章节存在本机。':LTR.ok?'每段原文下附译文，由本机浏览器离线翻译（第一次会下载语言包）。文言译白话需要连接 Claude。':STANDALONE?'这个浏览器没有本机翻译：Mac 上用 Chrome 打开就有；iPhone 可用系统的「翻译」。也可以在下面连接 Claude。':'需要在 Claude 里打开青灯，才能用翻译。';
  $('#ckRow').hidden=!STANDALONE;if(STANDALONE){const on=!!SAMP?.mine;$('#oCk').innerHTML=on?`<button data-ck="off">断开</button>`:`<button data-ck="on">连接</button>`;
   $('#ckHint').textContent=on?'已连接（你的 API Key，只存本机）。翻译、释义、生词卡、章节导读、自动归类都可用。':'不连也能读。连上后可用 Claude 翻译、释义、导读和归类；需要自己的 Anthropic API Key。'}
  $('#oRate').value=S.rate||1;$('#vRate').textContent=(+(S.rate||1)).toFixed(1)+'×';
@@ -1427,7 +1444,7 @@ async function translateCh(){
  const cached=await trGet(key).catch(()=>null);
  if(c!==ch||S.tr!==lang||!root.isConnected)return;
  if(cached&&cached.n===src.length){applyTr(els,cached.t);root.dataset.trd=lang;return}
- if(!SAMP&&!LTR.ok){toast(STANDALONE?'这个浏览器没有本机翻译，可在设置里连接 Claude':'需要在 Claude 里打开拾卷，才能用翻译');return}
+ if(!SAMP&&!LTR.ok){toast(STANDALONE?'这个浏览器没有本机翻译，可在设置里连接 Claude':'需要在 Claude 里打开青灯，才能用翻译');return}
  if(!SAMP){const ctl=trCtl=new AbortController(),out=new Array(src.length).fill(''),N=6;
   try{for(let i=0;i<src.length;i+=N){if(ctl.signal.aborted||c!==ch||S.tr!==lang||!root.isConnected)return;trStat(`本机翻译 ${Math.min(i+N,src.length)}/${src.length}`);
     for(let j=i;j<Math.min(i+N,src.length);j++)out[j]=await localTranslate(src[j],lang,p=>trStat(`下载语言包 ${Math.round(p*100)}%`));
@@ -1579,7 +1596,7 @@ if('speechSynthesis' in window)speechSynthesis.getVoices();
 let sumCtl=null;
 async function renderSum(L){const key=`sum|${M.key||M.id}|${ch}`;const c=await trGet(key).catch(()=>null);if(tab!=='sum')return;
  const title=B.chapters[ch]?.title||'';
- L.innerHTML=`<div class="lbar">${SAMP?`<button class="btn ghost" id="bSum">${c?'重新生成':'生成本章导读'}</button>`:''}</div><p class="empty" style="padding-bottom:4px">「${esc(title)}」</p><div class="sumbox" id="sumBox">${c?esc(c.t):SAMP?'<span class="stat">读之前看个大意，读之后对照回顾。由 Claude 依本章正文写成，不剧透后文。</span>':'<span class="stat">需要在 Claude 里打开拾卷，才能生成导读。</span>'}</div>`}
+ L.innerHTML=`<div class="lbar">${SAMP?`<button class="btn ghost" id="bSum">${c?'重新生成':'生成本章导读'}</button>`:''}</div><p class="empty" style="padding-bottom:4px">「${esc(title)}」</p><div class="sumbox" id="sumBox">${c?esc(c.t):SAMP?'<span class="stat">读之前看个大意，读之后对照回顾。由 Claude 依本章正文写成，不剧透后文。</span>':'<span class="stat">需要在 Claude 里打开青灯，才能生成导读。</span>'}</div>`}
 async function genSum(){if(!SAMP||!B||B.fixed&&!B.chapters[ch].text)return;const key=`sum|${M.key||M.id}|${ch}`,c=ch,title=B.chapters[ch]?.title||'';
  let text=textNodes().map(t=>t.data).join('').replace(/\s+/g,' ');if(B.chapters[ch].text)text=await B.chapters[ch].text();text=text.slice(0,14000);
  if(text.length<40){toast('这一章字太少，不必导读');return}
@@ -1627,7 +1644,7 @@ function drawIcon(){const c=document.createElement('canvas');c.width=c.height=25
  x.shadowColor='rgba(0,0,0,.18)';x.shadowBlur=10;x.shadowOffsetY=4;rr(18,16,220,220,52);x.fillStyle='#f6f4ef';x.fill();x.shadowColor='transparent';
  const g=x.createLinearGradient(0,16,0,236);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#ece8df');rr(18,16,220,220,52);x.fillStyle=g;x.fill();
  rr(72,58,112,112,8);x.fillStyle='#b8352a';x.fill();
- x.fillStyle='#fbf5ef';x.font='700 80px "Noto Serif SC","Noto Serif CJK SC","Source Han Serif SC","Songti SC","STSong",serif';x.textAlign='center';x.textBaseline='middle';x.fillText('拾',128,118);
+ x.fillStyle='#fbf5ef';x.font='700 80px "Noto Serif SC","Noto Serif CJK SC","Source Han Serif SC","Songti SC","STSong",serif';x.textAlign='center';x.textBaseline='middle';x.fillText('灯',128,118);
  x.fillStyle='#1d1c1a';x.fillRect(92,194,72,3);x.fillStyle='#8a857b';x.fillRect(108,204,40,2);
  return c.toDataURL('image/png')}
 async function libReady(ask){if(!DESK?.fs)return false;let st=await DESK.permissions.state('full-access').catch(()=>'unavailable');
@@ -1645,7 +1662,7 @@ async function scanLib(force){if(!LIBOK&&!force)return;const t=Date.now();if(!fo
 async function libCopy(name,buf){if(!LIBOK||!DESK?.fs)return;const safe=name.replace(/[\/\\:*?"<>|]/g,'_'),path=LIB+'/'+safe;
  try{if(await DESK.fs.exists(path))return;await DESK.fs.writeFile(path,new Uint8Array(buf));const st=await DESK.fs.stat(path);let known={};try{known=JSON.parse(localStorage.getItem('shijuan.lib')||'{}')}catch(e){}known[safe]=st.size+':'+Math.round(st.mtimeMs);localStorage.setItem('shijuan.lib',JSON.stringify(known))}catch(e){}}
 async function openLib(){if(!await libReady(true))return;await scanLib(true);DESK.shell.openPath(LIB).catch(()=>DESK.shell.showItemInFolder(LIB).catch(()=>{}));
- toast('把书放进「拾卷书库」文件夹，回到拾卷就会自动收进书架')}
+ toast('把书放进「拾卷书库」文件夹，回到青灯就会自动收进书架')}
 async function initDesk(){try{DESK=window.claude?.use?await claude.use('desktop'):null}catch(e){DESK=null}
  if(DESK?.fs){const H=document.documentElement;H.classList.add('inapp');DESK.os.platform().then(p=>{if(p==='darwin')H.classList.add('mac');if(p==='win32')curlBin='curl.exe'}).catch(()=>{});
   DESK.window.setOptions({titleBarStyle:'hiddenInset',dragHeight:44,width:1200,height:840,minWidth:400,minHeight:560}).catch(()=>{});
@@ -1660,7 +1677,7 @@ async function initDesk(){try{DESK=window.claude?.use?await claude.use('desktop'
   return}
  const st=DESK?.install?await DESK.install.state().catch(()=>'unavailable'):'unavailable';
  const b=$('#bInstall');if(st==='available'||(st==='installed'&&DESK.install.open)){b.hidden=false;b.textContent=st==='installed'?'打开应用':'安装为应用';
-  b.onclick=async()=>{const r=await(st==='installed'?DESK.install.open():DESK.install.request()).catch(()=>'failed');if(r==='installed')toast('装好后，可以在电脑的应用列表里找到「拾卷」');else if(r==='failed'||r==='unavailable')toast('这里暂时装不了，请在 Claude 桌面版里打开拾卷')}}}
+  b.onclick=async()=>{const r=await(st==='installed'?DESK.install.open():DESK.install.request()).catch(()=>'failed');if(r==='installed')toast('装好后，可以在电脑的应用列表里找到「青灯」');else if(r==='failed'||r==='unavailable')toast('这里暂时装不了，请在 Claude 桌面版里打开青灯')}}}
 
 /* ---------- 书架分类（智能分组 + 自建分类 + 让 Claude 归类） ---------- */
 let CATS=[],VIEW={f:'all',sort:'recent'},catsT=0,bpId=null,bpTags=[];
@@ -1736,7 +1753,7 @@ const tradish=t=>{let a=0,b=0;for(const ch of t){if(TRAD_ONLY.includes(ch))a++;e
 const FW={',':'，','!':'！','?':'？',';':'；',':':'：','(':'（',')':'）'};
 const cleanOcr=t=>String(t||'').replace(/\s+/g,' ').replace(/([⺀-鿿＀-￯　-〿]) (?=[⺀-鿿＀-￯　-〿])/g,'$1')
  .replace(/([一-鿿]) ?([,!?;:)]) ?/g,(x,a,b)=>a+FW[b]).replace(/ ?([,!?;:(]) ?([一-鿿])/g,(x,a,b)=>FW[a]+b).trim();
-const ocrLang=t=>{const cjk=(t.match(/[一-鿿]/g)||[]).length,lat=(t.match(/[A-Za-z]/g)||[]).length;return !cjk&&lat?'eng':tradish(t)?'chi_tra':'chi_sim'};
+const ocrLang=t=>{const cjk=(t.match(/[一-鿿]/g)||[]).length,lat=(t.match(/[A-Za-z]/g)||[]).length;return !cjk&&lat>200?'eng':tradish(t)?'chi_tra':'chi_sim'};
 async function runOcr(pdf,list,src,langs){const base=new URL('vendor/tesseract/',location.href).href;
  IMP.stop=false;$('#busyStop').hidden=false;busy(true,window.webkit?.messageHandlers?.shijuan?'正在准备文字识别…':'正在准备文字识别（第一次要下载约 6 MB 的识别组件）…');
  const NAT=window.webkit?.messageHandlers?.shijuan;if(!NAT)await loadScript(base+'tesseract.min.js');let wl=null;try{wl=await navigator.wakeLock?.request('screen')}catch(e){}
@@ -1748,7 +1765,7 @@ async function runOcr(pdf,list,src,langs){const base=new URL('vendor/tesseract/'
     const pg=await pdf.getPage(p.idx),vp=pg.getViewport({scale:1}),k=Math.min(3,1600/vp.width),v2=pg.getViewport({scale:k}),c=document.createElement('canvas');c.width=Math.ceil(v2.width);c.height=Math.ceil(v2.height);
     const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:v2}).promise;try{pg.cleanup()}catch(e){}
     const ls=[];let raw=[];
-    if(NAT){/* App 里：交给 iPhone 自带的文字识别（Vision），更快更准 */const r=await NAT.postMessage({cmd:'ocr',img:c.toDataURL('image/jpeg',.9),langs:langs==='eng'?['en-US']:langs==='chi_tra'?['zh-Hant','zh-Hans','en-US']:['zh-Hans','zh-Hant','en-US']});raw=(r||[]).map(o=>({text:o.t,bbox:{x0:o.x0,y0:o.y0,x1:o.x1,y1:o.y1}}))}
+    if(NAT){/* App 里：交给 iPhone 自带的文字识别（Vision），更快更准 */const r=await NAT.postMessage({cmd:'ocr',img:c.toDataURL('image/jpeg',.9),langs:langs==='chi_tra'?['zh-Hant','zh-Hans','en-US']:['zh-Hans','zh-Hant','en-US']});raw=(r||[]).map(o=>({text:o.t,bbox:{x0:o.x0,y0:o.y0,x1:o.x1,y1:o.y1}}))}
     else{const {data}=await worker.recognize(c,{},{blocks:true});for(const b of data.blocks||[])for(const pa of b.paragraphs||[])for(const ln of pa.lines||[])raw.push(ln)}
     freeCanvas(c);for(const ln of raw){const t=cleanOcr(ln.text);if(!t)continue;const bb=ln.bbox;ls.push({t,x:bb.x0/k,x2:bb.x1/k,y:vp.height-bb.y1/k,h:Math.max(4,(bb.y1-bb.y0)/k*.8)})}
     rec={id:key,ls};await trPut(rec).catch(()=>{});fresh++}
@@ -1774,7 +1791,7 @@ async function pdfReflow(){if(!B?.pdf||!M)return;const src=M;
   if(need.length&&!IMP.stop){busy(false);
    const all=need.length===pages.length,msg=all?`这本 PDF 是扫描的图片（共 ${pages.length} 页），里面没有文字数据，需要用「文字识别」逐页认字。手机上每页要几秒，可随时停下，下次会接着识别。现在开始吗？`:`有 ${need.length} 页是扫描图片或乱码，需要用「文字识别」认字。手机上每页要几秒，可随时停下，下次会接着识别。现在识别这些页吗？`;
    if(oldVer||await ask(msg)){const tx=src.title+pages.filter(p=>!p.ocr).slice(0,30).map(p=>p.ls.map(l=>l.t).join('')).join('');
-    try{const got=await runOcr(pdf,need,src,ocrLang(tx));ocrLeft=need.length-got}catch(e){busy(false);reportErr(e);{const em=String(e?.message||e||'');toast(/load|载入|fetch|script|network/i.test(em)?'文字识别组件没能载入：请在拾卷独立版里使用，并确保第一次识别时联网':'文字识别出错：'+em.slice(0,80))}return}
+    try{const got=await runOcr(pdf,need,src,ocrLang(tx));ocrLeft=need.length-got}catch(e){busy(false);reportErr(e);{const em=String(e?.message||e||'');toast(/load|载入|fetch|script|network/i.test(em)?'文字识别组件没能载入：请在青灯独立版里使用，并确保第一次识别时联网':'文字识别出错：'+em.slice(0,80))}return}
     chars=pages.reduce((a,p)=>a+p.ls.reduce((b,l)=>b+l.t.length,0),0)}else ocrLeft=need.length}
   for(const p of pages){if(textOnly||nImg>=150||p.ims.length||p.ls.reduce((a,l)=>a+l.t.length,0)>=15||chars<Math.max(1,pages.length)*15)continue;try{const pg=await pdf.getPage(p.idx);const im=await lim(pdfPageImgs(pg,pg.getViewport({scale:1})),20000).catch(()=>[]);p.ims=im;nImg+=im.length;try{pg.cleanup()}catch(e){}}catch(e){}}}
  if(chars<Math.max(1,pages.length)*15){busy(false);toast('这本 PDF 是扫描的图片，里面没有文字可提取。可以用「放大」看页，或在设置里改成上下滚动阅读');return}
@@ -1791,7 +1808,7 @@ async function pdfReflow(){if(!B?.pdf||!M)return;const src=M;
   const gaps=[];for(let i=1;i<p.ls.length;i++)gaps.push(p.ls[i-1].y-p.ls[i].y);gaps.sort((a,b)=>a-b);const gMed=gaps[Math.floor(gaps.length/2)]||hMed*1.5;
   const seq=[...p.ls,...(p.ims||[]).filter(im=>!(im.full&&p.ls.length>3))].sort((a,b)=>b.y-a.y);let ti=-1;
   seq.forEach(l=>{if(l.img){flush();paras.push({t:'',img:l.img,page:pi});return}ti++;const li=ti,prev=li?p.ls[li-1]:null;
-   if(l.h>hMed*1.22&&l.t.length<=40){flush();paras.push({t:l.t,head:true,page:pi});return}
+   if((l.h>hMed*1.22||chapLike(l.t))&&l.t.length<=40){flush();paras.push({t:l.t,head:true,page:pi});return}
    const indent=l.x-left>hMed*1.2&&l.x-left<p.W*.3,gap=prev?prev.y-l.y:0;
    const prevShort=cur&&cur.x2<right-hMed*1.5&&/[。！？!?.」』”"：:）)]$/.test(cur.t);
    if(!cur||indent||(prev&&gap>gMed*1.45)||prevShort){flush();cur={t:l.t,page:pi,x2:l.x2};return}
@@ -1935,17 +1952,17 @@ async function urlBook(btn){const urls=$('#fUrls').value.split(/\s+/).map(x=>x.t
 
 /* 书源的导入与导出（JSON；密码不随导出） */
 function exportSources(){const data={app:'shijuan-sources',v:1,sources:SRC.opds.map(x=>({name:x.name,type:'opds',url:x.url,user:x.user||''}))};
- saveFile('拾卷书源.json',new Blob([JSON.stringify(data,null,1)],{type:'application/json'}))}
+ saveFile('青灯书源.json',new Blob([JSON.stringify(data,null,1)],{type:'application/json'}))}
 function importSources(text){let d;try{d=JSON.parse(text)}catch(e){toast('看不懂这份书源：不是 JSON');return}
  const list=Array.isArray(d)?d:Array.isArray(d.sources)?d.sources:[];let n=0;
  for(const x of list){const url=String(x.url||'').trim();if(!/^https?:\/\//i.test(url)||SRC.opds.some(o=>o.url===url))continue;SRC.opds.push({name:String(x.name||'书源').slice(0,24),url,user:String(x.user||''),pass:'',on:true});n++}
  saveSrc();renderFind();toast(n?`导入了 ${n} 个书源`:'没有新的书源可导入')}
 function renderFind(){const b=$('#fBody');document.querySelectorAll('.ftabs button').forEach(x=>{x.setAttribute('aria-pressed',x.dataset.ft===FT);if(x.dataset.ft==='url')x.hidden=STANDALONE&&!DESK?.childProcess});
- if(!canNet()){b.innerHTML=`<p class="hint2">搜书和网址收书需要联网抓取，网页里的拾卷做不到，请在<b>拾卷桌面应用</b>或<b>拾卷独立版</b>里使用。</p>`;return}
+ if(!canNet()){b.innerHTML=`<p class="hint2">搜书和网址收书需要联网抓取，网页里的青灯做不到，请在<b>青灯桌面应用</b>或<b>青灯独立版</b>里使用。</p>`;return}
  if(FT==='search'){const on=[SRC.ws&&'维基文库',SRC.ia&&'互联网档案馆',SRC.gut&&'古登堡计划',...SRC.opds.filter(x=>x.on!==false).map(x=>x.name)].filter(Boolean);
   b.innerHTML=`<form class="fform" id="fForm"><input id="fq" type="search" placeholder="书名、作者或关键词" value="${esc(FQ)}" enterkeyhint="search"><button class="btn">搜</button></form><p class="hint2" style="margin:0">在 ${esc(on.join('、')||'（没有打开的书源）')} 中搜索。中文古籍多在维基文库，扫描的老书在互联网档案馆，西方经典在古登堡计划。</p>`+
   FRES.map((g,gi)=>`<p class="fgroup">${esc(g.name)}${g.state==='wait'?' · 搜索中…':g.state==='err'?' · 出错：'+esc(g.err||''):` · ${g.items.length} 本`}</p>`+g.items.map((it,ii)=>`<div class="fr"><div><b>${esc(it.title)}</b><small>${esc([it.author,it.info].filter(Boolean).join(' · '))}</small></div><div class="frb"><button class="ic" data-wg="${gi}" data-wi="${ii}">想读</button><button class="btn ghost" data-g="${gi}" data-i="${ii}">${it.got?'打开':'收入'}</button></div></div>`).join('')).join('')}
- else if(FT==='url'){b.innerHTML=`<p class="hint2" style="margin-top:0">贴进网址，一行一个。拾卷会抓取每页正文，合成一本书，一个网址一章。适合收长文、专栏和连载。</p><textarea id="fUrls" placeholder="https://…"></textarea><input class="fin" id="fUt" placeholder="书名（可不填，默认用第一页的标题）"><button class="btn" id="fGo">抓取成书</button><p class="hint2" id="fUs"></p>`}
+ else if(FT==='url'){b.innerHTML=`<p class="hint2" style="margin-top:0">贴进网址，一行一个。青灯会抓取每页正文，合成一本书，一个网址一章。适合收长文、专栏和连载。</p><textarea id="fUrls" placeholder="https://…"></textarea><input class="fin" id="fUt" placeholder="书名（可不填，默认用第一页的标题）"><button class="btn" id="fGo">抓取成书</button><p class="hint2" id="fUs"></p>`}
  else{b.innerHTML=`<p class="fgroup" style="margin-top:0">公版书库</p><div class="fsrc"><button data-s="ws" aria-pressed="${!!SRC.ws}">维基文库 · 中文古籍与公版作品，整部装订</button><button data-s="ia" aria-pressed="${!!SRC.ia}">互联网档案馆 · 公开可下载的老书</button><button data-s="gut" aria-pressed="${!!SRC.gut}">古登堡计划 · 西方公版经典</button></div>
   <p class="fgroup">我的书源（OPDS）</p>${SRC.opds.length?SRC.opds.map((x,i)=>`<div class="fr"><div><b>${esc(x.name)}</b><small>${esc(x.url)}${x.user?' · 已存账号':''}</small></div><div><button class="ic" data-ot="${i}">${x.on===false?'启用':'停用'}</button><button class="ic" data-od="${i}" style="color:var(--accent)">删除</button></div></div>`).join(''):'<p class="hint2">还没有。Calibre-web、Kavita、Komga、COPS 等自建书库都有 OPDS 地址。</p>'}
   <form id="fAdd"><input class="fin" id="faName" placeholder="名称，如 我的 Calibre" required><input class="fin" id="faUrl" placeholder="OPDS 地址，如 https://books.example.com/opds" required><input class="fin" id="faUser" placeholder="用户名（可不填）" autocomplete="off"><input class="fin" id="faPass" type="password" placeholder="密码（可不填，只存在这台设备上）" autocomplete="new-password"><button class="btn">添加书源</button></form>
@@ -1980,7 +1997,7 @@ async function localTranslator(sl,tl,onp){const k=sl+'>'+tl;if(LTR.cache[k])retu
 async function localTranslate(text,tl,onp){const sl=await detectLang(text);if(sl===tl)return'';const t=await localTranslator(sl,tl,onp);return await tmo(t.translate(text),30000)}
 
 /* ---------- 备份与恢复：书、进度、书签、划线、生词、分类、日历，打成一个 zip ---------- */
-const README_TXT=`这是拾卷的备份。\n\nbooks/ 里是书的原文件，任何阅读器都能打开；\nshijuan.json 记着阅读进度、书签、划线笔记、生词、分类与读书日历。\n\n恢复：在拾卷里点「从备份恢复」，或直接把这个 zip 拖进书架。`;
+const README_TXT=`这是青灯的备份。\n\nbooks/ 里是书的原文件，任何阅读器都能打开；\nshijuan.json 记着阅读进度、书签、划线笔记、生词、分类与读书日历。\n\n恢复：在青灯里点「从备份恢复」，或直接把这个 zip 拖进书架。`;
 const lastBk=()=>{try{return +localStorage.getItem('shijuan.lastBackup')||0}catch(e){return 0}};
 const STO={persist:null};
 async function stoLine(){const el=$('#stoLine');if(!el)return;try{let fileV='';try{fileV=localStorage.getItem('shijuan.fileV')}catch(e){}if(fileV!=='2')return;const all=await op('files','readonly',s=>s.getAll())||[];const mb=all.reduce((a,r)=>a+(r.blob?r.blob.size:r.buf?r.buf.byteLength:0),0)/1048576;
@@ -1995,22 +2012,22 @@ async function buildBackup(onp){await loadZip();const z=new JSZip(),ms=await all
   man.books.push(e)}
  z.file('shijuan.json',JSON.stringify(man));z.file('读我.txt',README_TXT);
  return z.generateAsync({type:'blob',compression:'STORE'})}
-async function pruneBackups(dir){try{const xs=(await DESK.fs.readdir(dir)).filter(e=>e.isFile&&/^拾卷备份-.*\.zip$/.test(e.name)).map(e=>e.name).sort();for(const n of xs.slice(0,Math.max(0,xs.length-6)))await DESK.shell.trashItem(dir+'/'+n).catch(()=>{})}catch(e){}}
+async function pruneBackups(dir){try{const xs=(await DESK.fs.readdir(dir)).filter(e=>e.isFile&&/^(青灯|青灯)备份-.*\.zip$/.test(e.name)).map(e=>e.name).sort();for(const n of xs.slice(0,Math.max(0,xs.length-6)))await DESK.shell.trashItem(dir+'/'+n).catch(()=>{})}catch(e){}}
 async function doBackup(auto){
  try{if(!auto)busy(true,'正在打包备份…');const blob=await buildBackup(auto?null:(i,n)=>busy(true,`正在打包备份 · ${i} / ${n}`));busy(false);
-  const d=new Date(),name=`拾卷备份-${dkey(d)}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.zip`;
+  const d=new Date(),name=`青灯备份-${dkey(d)}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.zip`;
   const mark=()=>{try{localStorage.setItem('shijuan.lastBackup',Date.now())}catch(e){}bkLine()};
   if(DESK?.fs&&await libReady(!auto)){const dir=LIB+'/备份';await DESK.fs.mkdir(dir,{recursive:true});await DESK.fs.writeFile(dir+'/'+name,new Uint8Array(await blob.arrayBuffer()));mark();pruneBackups(dir);
    if(!auto)toast('已备份到「拾卷书库/备份」','打开文件夹',()=>DESK.shell.openPath(dir).catch(()=>{}));return}
   if(auto)return;
   const dl=window.claude?.use?await claude.use('downloads').catch(()=>null):null;
   if(dl){await dl.save({filename:name,data:blob});mark();toast('备份已保存');return}
-  if(window.claude){toast('这里存不了文件，请在电脑上的拾卷里备份');return}
+  if(window.claude){toast('这里存不了文件，请在电脑上的青灯里备份');return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);mark();toast('备份已存进下载文件夹')}
  catch(e){busy(false);if(e?.code==='declined')return;if(!auto)toast(e?.code==='host_unavailable'?'这个 App 里存不了文件，请在浏览器或电脑上备份':'备份没有完成：'+(e?.message||e?.code||''))}}
 async function isBackup(buf){const u=new Uint8Array(buf,0,Math.min(4,buf.byteLength));if(u[0]!==0x50||u[1]!==0x4b)return false;{const tail=new TextDecoder('latin1').decode(new Uint8Array(buf,Math.max(0,buf.byteLength-65536)));if(!tail.includes('shijuan.json'))return false}await loadZip();const z=await JSZip.loadAsync(buf);return z.file('shijuan.json')?z:false}
 async function restoreBackup(z){let man;try{man=JSON.parse(await z.file('shijuan.json').async('string'))}catch(e){toast('备份文件读不出来');return}
- if(man.app!=='shijuan'||!Array.isArray(man.books)){toast('这不是拾卷的备份');return}
+ if(man.app!=='shijuan'||!Array.isArray(man.books)){toast('这不是青灯的备份');return}
  if(!await ask(`恢复这份备份？共 ${man.books.length} 本书，备份于 ${new Date(man.at).toLocaleString('zh-CN')}。已有的书会合并：进度取较新的，书签和划线合在一起，不删任何东西。`))return;
  const cur=await allMeta();let nb=0,nm=0;
  try{for(let i=0;i<man.books.length;i++){busy(true,`正在恢复 · ${i+1} / ${man.books.length}`);const {file,coverFile,coverType,...meta}=man.books[i];if(!meta||!meta.id)continue;
@@ -2134,8 +2151,8 @@ async function yearData(Y){const tot=dayTotals();let secs=0,days=0,best=0,run=0;
 function drawYear(D){const W=1080,H=1500,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
  const serif='"Noto Serif SC","Noto Serif CJK SC","Source Han Serif SC","Songti SC","STSong",serif',num='"EB Garamond",Georgia,"Times New Roman",serif',ink='#1d1c1a',mute='#8a857b',line='#e2ded4';
  x.fillStyle='#f6f4ef';x.fillRect(0,0,W,H);x.textBaseline='alphabetic';
- x.fillStyle='#b8352a';x.fillRect(84,86,42,42);x.fillStyle='#fbf5ef';x.font=`700 27px ${serif}`;x.textAlign='center';x.fillText('拾',105,117);x.textAlign='left';
- x.fillStyle=ink;x.font=`600 27px ${serif}`;x.fillText('拾卷 · 年度回顾',146,117);
+ x.fillStyle='#b8352a';x.fillRect(84,86,42,42);x.fillStyle='#fbf5ef';x.font=`700 27px ${serif}`;x.textAlign='center';x.fillText('灯',105,117);x.textAlign='left';
+ x.fillStyle=ink;x.font=`600 27px ${serif}`;x.fillText('青灯 · 年度回顾',146,117);
  x.font=`400 230px ${num}`;x.fillText(String(D.Y),70,350);
  x.fillStyle=mute;x.font=`400 30px ${serif}`;x.fillText(D.days?`这一年，有 ${D.days} 天打开了书。`:'这一年，书架还在等你。',86,414);
  const h=D.secs/3600,st=[[h>=10?Math.round(h):h.toFixed(1),'小时'],[D.done.length,'本读完'],[D.best,'天最长连读'],[D.nh,'处划线']];
@@ -2149,32 +2166,32 @@ function drawYear(D){const W=1080,H=1500,c=document.createElement('canvas');c.wi
  if(D.pick){const Y0=1312;x.fillStyle='#b8352a';x.fillRect(86,Y0-34,3,92);x.fillStyle=ink;x.font=`400 31px ${serif}`;wrapT(x,'「'+D.pick.text.replace(/\s+/g,' ')+'」',112,Y0,W-210,46,2);x.fillStyle=mute;x.font=`400 22px ${serif}`;x.fillText(clipT(x,'——《'+D.pick.book+'》'+(D.pick.note?' · '+D.pick.note:''),W-210),112,Y0+92)}
  x.fillStyle='#b9b4a9';x.font=`400 21px ${serif}`;x.textAlign='right';x.fillText(D.words?`收了 ${D.words} 个生词 · 一个人的书斋`:'一个人的书斋',W-86,H-56);x.textAlign='left';return c}
 async function openYear(Y){busy(true,'正在生成年度回顾…');try{const D=await yearData(Y);
- const txt='拾卷年度回顾这一年有天打开了书架还在等你小时本读完天最长连读处划线每月读书时长今年读完最常读收了个生词一个人的书斋'+D.done.map(m=>m.title+(m.author||'')).join('')+(D.most?D.most.title:'')+(D.pick?D.pick.text+D.pick.book+(D.pick.note||''):'');
+ const txt='青灯年度回顾这一年有天打开了书架还在等你小时本读完天最长连读处划线每月读书时长今年读完最常读收了个生词一个人的书斋'+D.done.map(m=>m.title+(m.author||'')).join('')+(D.most?D.most.title:'')+(D.pick?D.pick.text+D.pick.book+(D.pick.note||''):'');
  await Promise.all(['400 30px "Noto Serif SC"','600 30px "Noto Serif SC"','700 30px "Noto Serif SC"','400 30px "EB Garamond"'].map(f=>document.fonts?.load(f,txt+'0123456789').catch(()=>{})));
  yCanvas=drawYear(D);yCur=Y;$('#yImg').src=yCanvas.toDataURL('image/png');
  $('#yTabs').innerHTML=[Y,Y-1].map(v=>`<button data-yy="${v}" aria-pressed="${v===Y}">${v}</button>`).join('');openPanel('#year')}finally{busy(false)}}
 $('#yTabs').onclick=e=>{const b=e.target.closest('[data-yy]');if(b)openYear(+b.dataset.yy)};
 $('#yClose').onclick=()=>closePanels();
-$('#ySave').onclick=()=>yCanvas&&yCanvas.toBlob(b=>saveFile(`拾卷年度回顾-${yCur}.png`,b));
+$('#ySave').onclick=()=>yCanvas&&yCanvas.toBlob(b=>saveFile(`青灯年度回顾-${yCur}.png`,b));
 async function saveFile(name,blob){try{if(DESK?.fs&&await libReady(true)){const p=LIB+'/'+name;await DESK.fs.writeFile(p,new Uint8Array(await blob.arrayBuffer()));toast(`已存到「拾卷书库」`,'打开',()=>DESK.shell.openPath(p).catch(()=>{}));return}
  const dl=window.claude?.use?await claude.use('downloads').catch(()=>null):null;if(dl){await dl.save({filename:name,data:blob});toast('已保存');return}
- if(window.claude){toast('这里存不了文件，请在电脑上的拾卷里保存');return}
+ if(window.claude){toast('这里存不了文件，请在电脑上的青灯里保存');return}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000);toast(window.SHIJUAN_NATIVE?'选一个地方存放，比如「存储到“文件”」':'已存进下载文件夹')}
  catch(e){if(e?.code!=='declined')toast('没存成：'+(e?.message||e?.code||''))}}
 
-/* App 里从“文件”、微信等“用拾卷打开”的书，由原生代码放进收件箱，这里取来收下 */
+/* App 里从“文件”、微信等“用青灯打开”的书，由原生代码放进收件箱，这里取来收下 */
 window.shijuanInbox=async urls=>{try{const fs=[];for(const u of urls){const r=await fetch(u);if(!r.ok)continue;const b=await r.blob();fs.push(new File([b],decodeURIComponent(u.split('/').pop().replace(/^\d+-/,''))))}
  if(fs.length){if(R.classList.contains('on'))closeBook();await importFiles(fs,{open:fs.length===1})}}catch(e){reportErr(e);toast('没能收下这本书：'+(e?.message||''))}};
 /* 启动：给旧书补上同步用的指纹，然后连接云端 */
 (async()=>{
- verLine();if(SAFE)setTimeout(()=>toast('拾卷上次没能正常打开，这次用安全模式启动（暂不显示封面图）'),800);
+ verLine();if(SAFE)setTimeout(()=>toast('青灯上次没能正常打开，这次用安全模式启动（暂不显示封面图）'),800);
  try{let v='';try{v=localStorage.getItem('shijuan.covV')}catch(e){}if(v!=='2')await fixCovers(SAFE)}catch(e){reportErr(e)}
  try{for(const m of await allMeta()){if(m.key)continue;if(m.id==='sample'){m.key='sample';await putMeta(m);continue}const f=await getFile(m.id);if(f){m.key=await fpBlob(fileBlob(f));await putMeta(m)}}}catch(e){reportErr(e)}
  try{await renderShelf()}catch(e){reportErr(e)}
  for(const f of [()=>setSync('local'),initSync,cloudLine,bkLine])try{f()}catch(e){reportErr(e)}
  initDesk().then(bkLine).catch(reportErr);
  setTimeout(()=>fixFiles(),3000);
- /* 向系统申请长期保存：手机空间紧张时，不会自动清掉拾卷里的书 */
+ /* 向系统申请长期保存：手机空间紧张时，不会自动清掉青灯里的书 */
  try{if(navigator.storage?.persist){const was=await navigator.storage.persisted();STO.persist=was||await navigator.storage.persist()}}catch(e){}
  stoLine();
  try{ASSETS=window.claude?.use?await claude.use('assets'):null}catch(e){ASSETS=null}cloudLine();uploadAll();

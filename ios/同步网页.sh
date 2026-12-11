@@ -5,7 +5,7 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 SRC="${1:-$DIR/..}"
 [ -f "$SRC/index.html" ] || { echo "找不到 $SRC/index.html"; exit 1; }
 mkdir -p "$DIR/Web"
-rsync -a --delete --delete-excluded --exclude ".git" --exclude "ios" --exclude "_test" --exclude "vendor/tesseract" \
+rsync -a --delete --delete-excluded --exclude ".git" --exclude "ios" --exclude "tools" --exclude "_test" --exclude "vendor/tesseract" \
   --exclude "sw.js" --exclude "manifest.webmanifest" --exclude "README.md" --exclude "读我.txt" --exclude ".nojekyll" \
   "$SRC/" "$DIR/Web/"
 echo "已同步到 $DIR/Web（$(du -sh "$DIR/Web" | cut -f1)）"

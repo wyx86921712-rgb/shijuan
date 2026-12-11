@@ -27,6 +27,14 @@
 			</array>
 		</dict>
 	</array>
+	<!-- 启动画面：纸色底上一盏灯，与 App 里的启动动画衔接 -->
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBg</string>
+		<key>UIImageName</key>
+		<string>Lamp</string>
+	</dict>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
 	<key>ITSAppUsesNonExemptEncryption</key>
