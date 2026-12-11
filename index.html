@@ -588,6 +588,36 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
  .hx h1{font-size:22px!important}
  .sh h2{font-size:22px!important}
 }
+
+/* ===== 第六版：首行精简；今日统计与上下同等分量；三层分明 ===== */
+/* 第一层：继续阅读（开放、立体的书） */
+.hx .greet{display:none!important}
+.hx h1{margin-bottom:6px!important}
+.hx .by{margin-bottom:18px!important}
+.prog{display:block!important;margin-bottom:18px!important;max-width:360px}
+.prog .meta span{margin:8px 0 0!important;font-size:12px!important;letter-spacing:.06em}
+.hx .acts .stat{display:none!important}
+/* 第二层：今日读书，一块有分量的实底卡片 */
+.strip{margin:8px 0 0!important}
+.today{background:var(--soft)!important;box-shadow:0 1px 0 color-mix(in srgb,var(--ink) 4%,transparent)!important;border-radius:18px!important;padding:18px 18px!important;gap:16px!important}
+.today .ring,.today .ring svg{width:64px!important;height:64px!important}
+.today .ring b{font-size:22px!important}
+.today .tx{gap:6px!important}
+.today .tx b{font-size:17px!important}
+.today .tx>span{font-size:13px!important}
+.today .wk{gap:5px!important}
+.today .wk>span{width:13px!important;gap:6px!important}
+.today .wk i{width:7px!important;border-radius:4px!important;min-height:4px;transform-origin:bottom}
+.today .wk em{font-size:10px!important}
+.duebar{background:var(--soft)!important;box-shadow:none!important;border-radius:14px!important}
+/* 第三层：书架，与上面拉开距离，用一道细线起头 */
+.sh{margin-top:44px!important;padding-top:26px;border-top:1px solid var(--line)}
+@media (max-width:700px){
+ .hero{padding:10px 0 20px!important}
+ .today{padding:16px!important;gap:12px!important}
+ .today .ring,.today .ring svg{width:58px!important;height:58px!important}
+ .today .wk{gap:3px!important}.today .wk>span{width:11px!important}.today .wk i{width:6px!important}
+}
 </style>
 </head>
 <body>
@@ -679,7 +709,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
 
 <script>
 let SAFE=false;try{const n=+(localStorage.getItem('shijuan.bootFail')||0);SAFE=n>=2;localStorage.setItem('shijuan.bootFail',String(n+1));setTimeout(()=>{try{localStorage.setItem('shijuan.bootFail','0')}catch(e){}},12000)}catch(e){}
-const BUILD='12-11 16:18';
+const BUILD='12-11 16:22';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_NATIVE?'青灯 App':window.SHIJUAN_STANDALONE?'青灯独立版':window.claude?'青灯 · Claude 版':'青灯网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
@@ -1280,7 +1310,7 @@ async function renderShelf(){
  if(cur){const rest=[...recent,...all].filter((m,i,arr)=>m!==cur&&arr.indexOf(m)===i).slice(0,2),pct=Math.round(prog(cur)*100),nb=liveBms(cur).length;
   $('#cont').innerHTML=`<div class="stack"><button class="book" data-open="${esc(cur.id)}" aria-label="打开《${esc(cur.title)}》">${coverHtml(cur)}</button>${rest[0]?coverHtml(rest[0],'b1'):''}${rest[1]?coverHtml(rest[1],'b2'):''}</div>
   <div class="hx"><p class="greet">${esc(g[1])}</p><h1>${esc(cur.title)}</h1><p class="by">${esc(cur.author||'佚名')}</p>
-  <div class="prog"><div class="meta"><span>${cur.last?`读至「${esc(cur.chTitle||'')}」`:'尚未展卷'}</span><div class="line"><i style="width:${Math.max(pct,0.5)}%"></i></div></div><span class="num">${pct}<small>%</small></span></div>
+  <div class="prog"><div class="meta"><div class="line"><i style="width:${Math.max(pct,0.5)}%"></i></div><span>${cur.last?`读至「${esc(cur.chTitle||'')}」 · ${pct}%`:'尚未展卷'}</span></div></div>
   <div class="acts"><button class="btn" data-open="${esc(cur.id)}">${cur.ghost?'在此收入，接着读':cur.last?'继续阅读':'开始阅读'}</button><span class="stat">${secs>30?`共读 ${fmtT(secs)}`:''}${secs>30&&nb?' · ':''}${nb?`书签 ${nb} 处`:''}</span></div></div>`}
  else $('#cont').innerHTML='';
  const qv=$('#find').value.trim().toLowerCase();
@@ -1805,7 +1835,7 @@ function renderDash(all=[]){const tot=dayTotals(),today=new Date();today.setHour
  const goalHtml=`<div class="px"><h3>今日</h3><p class="sub">${S.goal?(tm>=S.goal?`今天的 ${S.goal} 分钟已读满`:`目标每天 ${S.goal} 分钟，还差 ${S.goal-tm} 分钟`):'还没设每日阅读目标'}</p><div class="goal"><div class="ringw"><svg viewBox="0 0 88 88" aria-hidden="true"><circle cx="44" cy="44" r="38" fill="none" stroke="var(--line)" stroke-width="3"/><circle cx="44" cy="44" r="38" fill="none" stroke="${gp>=1?'var(--accent)':'var(--ink)'}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(C*gp).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 44 44)"/></svg><span class="num">${tm}</span><small>分钟</small></div><div><p>${streak?`连续 <b class="num">${streak}</b> 天`:'今天读一页吧'}</p><p>今年读完 <b class="num">${fin}</b> 本</p></div></div><div class="acts"><button class="btn ghost" id="bGoal">调整目标</button><button class="btn ghost" id="bYear">年度回顾</button></div></div>`;
  {const wk=[];const mon=new Date(today);mon.setDate(today.getDate()-((today.getDay()+6)%7));for(let k=0;k<7;k++){const d=new Date(mon);d.setDate(mon.getDate()+k);wk.push({m:Math.round((tot[dkey(d)]||0)/60),td:+d===+today,fu:d>today})}
   const top=Math.max(S.goal||0,...wk.map(x=>x.m),1);
-  $('#strip').innerHTML=`<button class="today" data-strip="rec" aria-label="今日读书 ${tm} 分钟，打开读书记录"><span class="ring"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="24" fill="none" stroke="var(--line)" stroke-width="3.5"/><circle cx="28" cy="28" r="24" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${(150.8*gp).toFixed(1)} 150.8" transform="rotate(-90 28 28)"/></svg><b class="num">${tm}</b></span><span class="tx"><b>今日 ${tm} 分钟${S.goal?`<small> / ${S.goal}</small>`:''}</b><span>${streak?`连续 ${streak} 天`:'今天读一页吧'}${fin?` · 今年读完 ${fin} 本`:''}</span></span><span class="wk" aria-hidden="true">${wk.map((x,k)=>`<span class="${x.td?'td':''}${x.fu?' fu':''}"><i style="height:${x.m?Math.max(3,Math.round(x.m/top*26)):2}px"></i><em>${'一二三四五六日'[k]}</em></span>`).join('')}</span></button>${due?`<button class="duebar" data-strip="review">${due} 张生词到了温习的时候 <span>›</span></button>`:''}`}
+  $('#strip').innerHTML=`<button class="today" data-strip="rec" aria-label="今日读书 ${tm} 分钟，打开读书记录"><span class="ring"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="24" fill="none" stroke="var(--line)" stroke-width="3.5"/><circle cx="28" cy="28" r="24" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${(150.8*gp).toFixed(1)} 150.8" transform="rotate(-90 28 28)"/></svg><b class="num">${tm}</b></span><span class="tx"><b>今日 ${tm} 分钟${S.goal?`<small> / ${S.goal}</small>`:''}</b><span>${streak?`连续 ${streak} 天`:'今天读一页吧'}${fin?` · 今年读完 ${fin} 本`:''}</span></span><span class="wk" aria-hidden="true">${wk.map((x,k)=>`<span class="${x.td?'td':''}${x.fu?' fu':''}"><i style="height:${x.m?Math.max(5,Math.round(x.m/top*34)):4}px"></i><em>${'一二三四五六日'[k]}</em></span>`).join('')}</span></button>${due?`<button class="duebar" data-strip="review">${due} 张生词到了温习的时候 <span>›</span></button>`:''}`}
  $('#dash').innerHTML=`<div class="px"><h3>读书日历</h3><p class="sub">${streak?`连续 ${streak} 天`:'今天还没开卷'} · 本周 ${week>30?fmtT(week):'0 分钟'} · 近二十周 ${sum>30?fmtT(sum):'0 分钟'}</p><div class="heat" role="img" aria-label="近二十周每日阅读时长">${cells}</div><div class="hleg">少 <i></i><i style="background:color-mix(in srgb,var(--accent) 28%,var(--bg))"></i><i style="background:color-mix(in srgb,var(--accent) 52%,var(--bg))"></i><i style="background:color-mix(in srgb,var(--accent) 76%,var(--bg))"></i><i style="background:var(--accent)"></i> 多</div></div>${goalHtml}\n <div class=\"px\"><h3>温故</h3><p class="sub">${v.length?'按遗忘曲线安排温习':'读书时选中生词，点“生词”收入'}</p><div class="due"><span class="num">${due}</span><span class="stat">张待温习 · 生词本共 ${v.length} 张</span></div><button class="btn ghost" id="bReview"${due?'':' disabled'}>开始温习</button></div>`}
 
 /* 生词与日历的同步：各一份私有文档 */
