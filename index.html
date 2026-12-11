@@ -296,6 +296,34 @@ html.mac.inapp .chrome.top{padding-left:84px}
 .cats button[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .cats small{font-family:"EB Garamond",serif;margin-left:5px;font-size:13px}
 .cats .ai{color:var(--accent)}
+/* 书架三种样式：分排（按分类一排一排、可横滑）、书墙、列表 */
+.lays{display:flex;flex:none;box-shadow:inset 0 0 0 1px var(--line);border-radius:999px;padding:2px}
+.lays button{min-height:32px;min-width:0;padding:0 11px;font-size:13px;color:var(--mute);border-radius:999px;letter-spacing:.06em}
+.lays button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#grid.rows,#grid.blist{display:block}
+.srow{margin:0 0 30px}
+.srow .rh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:6px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.srow h3{margin:0;font-size:17px;font-weight:600;letter-spacing:.1em}
+.srow h3 small{font-family:"EB Garamond",serif;font-weight:400;font-size:14px;color:var(--mute);margin-left:8px;letter-spacing:0}
+.srow .more{font-size:13px;color:var(--mute);min-height:36px;letter-spacing:.06em;padding:0}
+.srow .rs{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:14px max(5vw,20px) 6px;margin:0 calc(-1*max(5vw,20px))}
+.srow .rs::-webkit-scrollbar{display:none}
+.srow .cell{flex:0 0 clamp(78px,22vw,120px);scroll-snap-align:start;scroll-margin-left:max(5vw,20px)}
+.srow .book .meta{font-size:12px;font-weight:400;margin-top:8px;padding-right:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mute)}
+.srow .book .meta span,.srow .del{display:none}
+.srow .pbar{margin-top:10px}
+.srow .cell:has(.lab) .meta{display:none}
+.srow{margin-bottom:24px}
+.srow .tail{flex:0 0 clamp(78px,22vw,120px);display:flex;align-items:center;justify-content:center;aspect-ratio:2/3;font-size:13px;color:var(--mute);box-shadow:inset 0 0 0 1px var(--line);border-radius:4px;letter-spacing:.1em;align-self:flex-start}
+.blist .lrow{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line)}
+.blist .lrow .book{display:flex;align-items:center;gap:14px;flex:1;min-width:0;padding:10px 0}
+.blist .lrow .cover{flex:0 0 42px;width:42px;transform:none;box-shadow:0 1px 3px #0003}
+.blist .lrow .cover .lab{display:none}
+.blist .lrow .t{flex:1;min-width:0}
+.blist .lrow .t b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.02em}
+.blist .lrow .t span{display:block;font-size:12px;color:var(--mute);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blist .lrow .pc{flex:none;font-size:13px;color:var(--mute);font-family:"EB Garamond",serif;min-width:34px;text-align:right}
+.blist .lrow .del{position:static;opacity:1;flex:none}
 #bookPop{position:fixed;z-index:31;width:min(340px,calc(100vw - 24px));background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 18px 50px -18px #0006;padding:16px 18px 12px;font-size:15px}
 #bookPop>b{display:block;font-size:17px;line-height:1.4}
 #bookPop .stat{margin:2px 0 0;font-size:13px}
@@ -404,7 +432,7 @@ html.mac.inapp .chrome.top{padding-left:84px}
  </header>
  <div class="wrap"><section class="hero" id="cont"></section><p class="verse" id="poem"></p><section class="dash" id="dash"></section></div>
  <main class="wrap">
-  <div class="sh"><h2>书架<small class="num" id="stat"></small></h2><div class="shr"><input class="find" id="find" type="search" placeholder="寻书名或作者" aria-label="寻书"><button class="ic sortb" id="bSort"></button></div></div>
+  <div class="sh"><h2>书架<small class="num" id="stat"></small></h2><div class="shr"><input class="find" id="find" type="search" placeholder="寻书名或作者" aria-label="寻书"><button class="ic sortb" id="bSort"></button><span class="lays" id="lays" role="group" aria-label="书架样式"><button data-lay="group">分排</button><button data-lay="grid">书墙</button><button data-lay="list">列表</button></span></div></div>
   <div class="cats scroll" id="cats"></div>
   <div class="grid" id="grid"></div>
   <p class="note">选中文字可划线、记笔记、翻译、查释义、收生词；阅读时点“朗读”可听书。<br>认得 EPUB、PDF、MOBI / AZW3、FB2、CBZ 漫画、Word、网页、Markdown 与 TXT；zip、RAR、7z 压缩包会自动拆开，一次收下里面所有的书；同一本书收了几份，可用下面的「查重」整理。<span id="dirTip">电脑上可<button class="ic" id="bDir" style="text-decoration:underline">收整个文件夹</button>（连子文件夹一起），也可把文件或文件夹直接拖进页面。</span><br><span id="bkLine"></span><br><span id="stoLine" style="opacity:.85"></span><br><span id="verLine" style="opacity:.75"></span><br><span id="cloudNote">进度、书签随你的账号在手机与电脑间同步。</span><br>阅读时点页面中间，在“设置”里可打开对照翻译；选中一句话，也可单独翻译。</p>
@@ -482,7 +510,7 @@ html.mac.inapp .chrome.top{padding-left:84px}
 
 <script>
 let SAFE=false;try{const n=+(localStorage.getItem('shijuan.bootFail')||0);SAFE=n>=2;localStorage.setItem('shijuan.bootFail',String(n+1));setTimeout(()=>{try{localStorage.setItem('shijuan.bootFail','0')}catch(e){}},12000)}catch(e){}
-const BUILD='12-11 14:54';
+const BUILD='12-11 15:07';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_NATIVE?'青灯 App':window.SHIJUAN_STANDALONE?'青灯独立版':window.claude?'青灯 · Claude 版':'青灯网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
@@ -1091,7 +1119,19 @@ async function renderShelf(){
  const SORTS={recent:(a,b)=>(b.last||0)-(a.last||0)||(b.added||0)-(a.added||0),added:(a,b)=>(b.added||0)-(a.added||0),title:(a,b)=>a.title.localeCompare(b.title,'zh-Hans-CN')};
  const list=all.filter(m=>catMatch(m,VIEW.f)&&(!qv||(m.title+' '+(m.author||'')+' '+(m.tags||[]).join(' ')).toLowerCase().includes(qv))).sort(SORTS[VIEW.sort]||SORTS.recent);
  if(VIEW.f==='want'){$('#grid').innerHTML=wantHtml();shelfMetas=ms;renderDash([...ms,...ghosts]);return}
- $('#grid').innerHTML=list.length?list.map(m=>{const pc=prog(m)*100;return`<div class="cell"><button class="book" data-open="${esc(m.id)}" aria-label="${m.ghost?'收入':'打开'}《${esc(m.title)}》">${coverHtml(m)}<span class="pbar"><i style="width:${pc.toFixed(1)}%"></i></span><div class="meta">${esc(m.title)}<span>${esc(m.author||'佚名')}${pc>=1?` · <span class="num" style="display:inline;font-size:14px">${Math.round(pc)}%</span>`:''}</span></div></button><button class="del" data-menu="${esc(m.id)}" aria-label="管理《${esc(m.title)}》">⋯</button></div>`}).join(''):`<p class="empty-shelf">${qv?'架上没有这本书。':VIEW.f!=='all'?'这一类里还没有书。点书名旁的「⋯」可以归类。':'书架空着，收一本书进来吧。'}</p>`;
+ const G=$('#grid'),lay=VIEW.lay||'group',empty=`<p class="empty-shelf">${qv?'架上没有这本书。':VIEW.f!=='all'?'这一类里还没有书。点书名旁的「⋯」可以归类。':'书架空着，收一本书进来吧。'}</p>`;
+ for(const b of document.querySelectorAll('#lays button'))b.setAttribute('aria-pressed',b.dataset.lay===lay);
+ const cell=m=>{const pc=prog(m)*100;return`<div class="cell"><button class="book" data-open="${esc(m.id)}" aria-label="${m.ghost?'收入':'打开'}《${esc(m.title)}》">${coverHtml(m)}<span class="pbar"><i style="width:${pc.toFixed(1)}%"></i></span><div class="meta">${esc(m.title)}<span>${esc(m.author||'佚名')}${pc>=1?` · <span class="num" style="display:inline;font-size:14px">${Math.round(pc)}%</span>`:''}</span></div></button><button class="del" data-menu="${esc(m.id)}" aria-label="管理《${esc(m.title)}》">⋯</button></div>`};
+ const lrow=m=>{const pc=Math.round(prog(m)*100),tg=(m.tags||[]).filter(t=>t!=='私密');return`<div class="lrow"><button class="book" data-open="${esc(m.id)}" aria-label="${m.ghost?'收入':'打开'}《${esc(m.title)}》">${coverHtml(m)}<span class="t"><b>${esc(m.title)}</b><span>${esc(m.author||'佚名')}${tg.length?' · '+esc(tg.join('、')):''}${m.ghost?' · 在别的设备上':''}</span></span><span class="pc">${pc?pc+'%':''}</span></button><button class="del" data-menu="${esc(m.id)}" aria-label="管理《${esc(m.title)}》">⋯</button></div>`};
+ G.className='grid';
+ if(!list.length)G.innerHTML=empty;
+ else if(lay==='list'){G.className='blist';G.innerHTML=list.map(lrow).join('')}
+ else if(lay==='group'&&VIEW.f==='all'&&!qv&&list.length>=8){G.className='rows';
+  const rows=[],rd=list.filter(m=>stateOf(m)==='reading');if(rd.length>1)rows.push(['在读','reading',rd]);
+  const cs=allCats(list).map(c=>[c,c,list.filter(m=>catMatch(m,c))]).filter(r=>r[2].length).sort((a,b)=>b[2].length-a[2].length);const big=cs.filter(r=>r[2].length>=3),small=cs.filter(r=>r[2].length<3);rows.push(...big);if(small.length===1)rows.push(small[0]);else if(small.length)rows.push([small.map(r=>r[0]).join(' · '),'',[...new Set(small.flatMap(r=>r[2]))]]);
+  const nn=list.filter(m=>catMatch(m,'_none'));if(nn.length)rows.push([cs.length?'未分类':'全部书',cs.length?'_none':'all',nn]);
+  const MAX=18;G.innerHTML=rows.map(([t,f,ms2])=>`<section class="srow"><div class="rh"><h3>${esc(t)}<small>${ms2.length}</small></h3>${f&&ms2.length>3?`<button class="more" data-cat="${esc(f)}">全部 ›</button>`:''}</div><div class="rs">${ms2.slice(0,MAX).map(cell).join('')}${ms2.length>MAX?`<button class="tail" data-cat="${esc(f)}">还有 ${ms2.length-MAX} 本 ›</button>`:''}</div></section>`).join('')+(cs.length?'':`<p class="empty-shelf" style="padding:0">给书分了类，这里会按类一排一排放。可以点上面的「自动归类」。</p>`)}
+ else G.innerHTML=list.map(cell).join('');
  shelfMetas=ms;renderDash([...ms,...ghosts]);setTimeout(stoLine,300);
 }
 $('#find').addEventListener('input',renderShelf);
@@ -1108,6 +1148,7 @@ $('#shelf').addEventListener('click',async e=>{
  if(e.target.closest('[data-cat-new]')){const n=await askText('新建一个分类（如 文学、历史、在通勤时读）','');const v=(n||'').trim().slice(0,12);if(v){if(!CATS.includes(v)){CATS.push(v);saveCats()}VIEW.f=v;saveView();renderShelf()}return}
  if(e.target.closest('[data-cat-edit]')){catEdit(VIEW.f);return}
  if(e.target.closest('[data-cat-ai]')){aiClassify();return}
+ {const lb=e.target.closest('[data-lay]');if(lb){VIEW.lay=lb.dataset.lay;saveView();renderShelf();return}}
  if(e.target.closest('#bSort')){VIEW.sort={recent:'added',added:'title',title:'recent'}[VIEW.sort]||'recent';saveView();renderShelf();return}
  const o=e.target.closest('[data-open]');
  if(o){const id=o.dataset.open;
@@ -1708,11 +1749,11 @@ const saveView=()=>{try{localStorage.setItem('shijuan.view',JSON.stringify(VIEW)
 function saveCats(){catsT=Date.now();try{localStorage.setItem('shijuan.cats',JSON.stringify(CATS));localStorage.setItem('shijuan.catsT',catsT)}catch(e){}pushSide('_cats')}
 const SMART=[['all','全部'],['reading','在读'],['unread','未读'],['done','读完'],['want','想读']];
 const stateOf=m=>{const p=prog(m);if(m.doneAt)return'done';return p>=.98&&!m.doneT?'done':(p>0.005||m.last)?'reading':'unread'};
-function catMatch(m,f){if(f==='all')return true;if(f==='want')return false;if(f==='reading'||f==='unread'||f==='done')return stateOf(m)===f;return (m.tags||[]).includes(f)}
+function catMatch(m,f){if(f==='all')return true;if(f==='_none')return !(m.tags||[]).filter(t=>t!=='私密').length;if(f==='want')return false;if(f==='reading'||f==='unread'||f==='done')return stateOf(m)===f;return (m.tags||[]).includes(f)}
 function allCats(list){const set=CATS.filter(x=>x!=='私密');for(const m of list)for(const t of (m.tags||[]))if(t!=='私密'&&!set.includes(t))set.push(t);return set}
-function renderCats(all){const cats=allCats(all);if(!SMART.some(x=>x[0]===VIEW.f)&&!cats.includes(VIEW.f)&&!(PRIV&&VIEW.f==='私密'))VIEW.f='all';
+function renderCats(all){const cats=allCats(all);if(!SMART.some(x=>x[0]===VIEW.f)&&!cats.includes(VIEW.f)&&VIEW.f!=='_none'&&!(PRIV&&VIEW.f==='私密'))VIEW.f='all';
  const chip=(k,l,n)=>`<button data-cat="${esc(k)}" aria-pressed="${VIEW.f===k}">${esc(l)}<small>${n}</small></button>`;
- let h=SMART.map(([k,l])=>chip(k,l,k==='want'?liveWant().length:all.filter(m=>catMatch(m,k)).length)).join('')+cats.map(c=>chip(c,c,all.filter(m=>catMatch(m,c)).length)).join('');
+ let h=SMART.map(([k,l])=>chip(k,l,k==='want'?liveWant().length:all.filter(m=>catMatch(m,k)).length)).join('')+cats.map(c=>chip(c,c,all.filter(m=>catMatch(m,c)).length)).join('');{const nn=all.filter(m=>catMatch(m,'_none')).length;if(cats.length&&nn)h+=chip('_none','未分类',nn)}
  h+=PRIV?chip('私密','私密',all.filter(m=>catMatch(m,'私密')).length)+`<button class="lock" data-priv-lock>锁上</button>`:`<button class="lock" data-priv>私密</button>`;
  h+=`<button data-cat-new>＋ 分类</button>`;if(all.some(m=>!m.ghost&&m.id!=='sample'&&!(m.tags||[]).length))h+=`<button class="ai" data-cat-ai>${AI('cat')?'让 Claude 归类':'自动归类'}</button>`;
  if(cats.includes(VIEW.f))h+=`<button data-cat-edit>重命名或删除「${esc(VIEW.f)}」</button>`;
