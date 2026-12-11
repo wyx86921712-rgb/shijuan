@@ -559,6 +559,87 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
  .hero{padding:4px 0 16px!important;gap:16px!important}
  .hx h1{font-size:19px!important}
 }
+
+/* ===== 第三版：世家书房 × 现代留白 =====
+   古：宣纸、蓝布函套、题签、朱砂印、古籍版框的「文武线」、壹贰叁、以卷计书
+   今：大留白、严格对齐、细线、少色、方角 */
+:root{
+ --bg:light-dark(#f2ede2,#101214);--ink:light-dark(#1d1a16,#e8e0cf);--mute:light-dark(#8b8373,#7f796c);
+ --line:light-dark(#d9d0bd,#24272b);--soft:light-dark(#ebe4d6,#16191c);--card:light-dark(#f7f3ea,#14171a);
+ --accent:light-dark(#9e3426,#c9a063);--seal:light-dark(#a3372a,#a94435);--gold:light-dark(#a8895a,#b09062);
+ --btn:light-dark(#1d1a16,#c9a063);--btnt:light-dark(#f2ede2,#14110c);--glow:light-dark(#0000,#c9a06314);
+ --plank:light-dark(#3b2c22,#2c241c);--plankd:light-dark(#3b2c2233,#0008);--plankhi:light-dark(#a8895a,#b0906255)}
+body{background:
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .28 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+ radial-gradient(120% 46% at 50% -6%,var(--glow),#0000 60%) no-repeat,var(--bg)!important;background-attachment:scroll,fixed,scroll!important}
+/* 方角、细线：去掉 App 式的胶囊 */
+.btn,.btn.ghost,.find,.lays,.lays button,.cats button,.tile,.rec,.opts button,.chip{border-radius:2px!important}
+.btn{letter-spacing:.24em;font-size:14px}
+.top .acts .btn{min-height:36px;padding:0 16px}
+.top .acts .btn.ghost{box-shadow:inset 0 0 0 1px var(--line)}
+.mark{letter-spacing:.3em}
+.mark>span:last-child::after{content:"一盏灯，一卷书";display:block;font-size:10px;letter-spacing:.32em;color:var(--mute);font-weight:400;margin-top:1px}
+.mark{line-height:1.2}
+.seal{width:28px;height:28px;font-size:15px;border-radius:2px;box-shadow:inset 0 0 0 2px var(--seal),inset 0 0 0 3px #fff6}
+/* 继续阅读：版框式，上下文武线 */
+.hero{border-bottom:0!important;padding-bottom:20px!important}
+.hx .greet{display:flex;align-items:center;gap:10px;color:var(--mute);letter-spacing:.16em}
+.hx .greet span{color:var(--accent);font-weight:600;letter-spacing:.3em}
+.hx .greet span::after{content:"";display:inline-block;width:18px;height:1px;background:var(--gold);vertical-align:middle;margin-left:10px}
+.hx h1{letter-spacing:.1em}
+.btn:not(.ghost){box-shadow:none}
+.strip{--wl:color-mix(in srgb,var(--ink) 38%,transparent);border-bottom:0;padding:9px 0 9px;
+ background:linear-gradient(var(--wl),var(--wl)) top/100% 1.5px no-repeat,linear-gradient(var(--wl),var(--wl)) 0 4px/100% .5px no-repeat,
+            linear-gradient(var(--wl),var(--wl)) 0 calc(100% - 4px)/100% .5px no-repeat,linear-gradient(var(--wl),var(--wl)) bottom/100% 1.5px no-repeat}
+.tile+.tile{box-shadow:inset 1px 0 0 var(--line)}
+.tile em{letter-spacing:.2em}
+.tile svg circle+circle{stroke:var(--accent)}
+/* 书架标题：藏书若干卷 */
+.sh{margin:46px 0 16px!important;align-items:flex-end}
+.sh h2{letter-spacing:.4em}
+#stat::after{content:" 卷";font-size:.62em;letter-spacing:.1em}
+.find{background:transparent!important;border-bottom:1px solid var(--line)!important;padding:0 2px!important}
+.lays{background:transparent!important;box-shadow:none!important;gap:2px}
+.lays button,.cats button{background:transparent!important;color:var(--mute)}
+.lays button[aria-pressed=true],.cats button[aria-pressed=true]{color:var(--ink)!important;background:transparent!important;box-shadow:inset 0 -2px 0 var(--accent)!important;font-weight:600}
+.cats{gap:2px;margin-bottom:26px!important;border-bottom:1px solid var(--line)}
+.cats button{padding:0 10px}
+/* 分格：壹 贰 叁 编号 */
+.srow h3::before{display:none}
+.srow h3{display:flex;align-items:baseline;gap:12px;letter-spacing:.3em}
+.srow h3 i{font-style:normal;font-size:12px;color:var(--accent);letter-spacing:0;border:1px solid currentColor;padding:1px 4px 2px;line-height:1.2;font-weight:500}
+.srow h3 small{letter-spacing:.1em}
+.srow .more{letter-spacing:.14em}
+/* 书柜：蓝布函套一样的书脊，同一格同一色；细紫檀隔板配一道金线 */
+.case{display:flex!important;flex-wrap:wrap;align-content:flex-start;gap:0 4px;padding:0 4px;
+ background:linear-gradient(to bottom,#0000 0 190px,var(--plankhi) 190px 191px,var(--plank) 191px 194px,var(--plankd) 194px 198px,#0000 198px) 0 0/100% 206px repeat-y!important}
+.spine{flex:none;width:var(--w)!important;height:164px!important;margin:26px 0 16px!important;border-radius:1px!important;
+ background:
+  repeating-linear-gradient(45deg,#ffffff07 0 2px,#0000 2px 4px),
+  repeating-linear-gradient(-45deg,#00000010 0 2px,#0000 2px 4px),
+  linear-gradient(90deg,#0000004a 0,#ffffff14 22%,#0000 50%,#00000038 100%),var(--c)!important;
+ box-shadow:inset 0 0 0 1px #00000026,1px 0 0 #0000001f!important}
+.spine::before,.spine::after{content:"";position:absolute;right:-2px;width:5px;height:9px;background:#efe6d2;border-radius:1px;box-shadow:0 0 0 1px #0000002a}
+.spine::before{top:38%}.spine::after{top:68%}
+.spine .tq{top:16px!important;width:20px!important;font-size:11.5px!important;line-height:20px!important;letter-spacing:.2em!important;padding:9px 0!important;
+ background:#f4ecda!important;color:#26201a!important;max-height:calc(100% - 40px)!important;box-shadow:inset 0 0 0 1px #00000024,inset 0 0 0 3px #f4ecda,inset 0 0 0 4px #00000018!important}
+.spine .rib{right:auto!important;left:50%;margin-left:-2.5px;bottom:-15px!important}
+.spine:hover{transform:translateY(-6px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .spine{filter:brightness(.78) saturate(.85)}:root:not([data-theme=light]) .spine .tq{background:#ddd2b9!important}}
+:root[data-theme=dark] .spine{filter:brightness(.78) saturate(.85)}:root[data-theme=dark] .spine .tq{background:#ddd2b9!important}
+/* 读书记录：素面 */
+.rec{background:transparent;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:0 2px}
+.rec summary b{letter-spacing:.3em}
+.verse{color:var(--mute);letter-spacing:.3em}
+.verse cite::before{content:"—— "}
+#grid.rows .srow .rh{margin-bottom:0}
+.spine{margin-top:20px!important}
+.case{background-size:100% 200px!important;background-image:linear-gradient(to bottom,#0000 0 184px,var(--plankhi) 184px 185px,var(--plank) 185px 188px,var(--plankd) 188px 192px,#0000 192px)!important}
+@media (max-width:700px){
+ .mark>span:last-child::after{font-size:9px}
+ .sh h2{font-size:20px}
+ .lays button{padding:0 8px}
+}
 </style>
 </head>
 <body>
@@ -649,7 +730,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
 
 <script>
 let SAFE=false;try{const n=+(localStorage.getItem('shijuan.bootFail')||0);SAFE=n>=2;localStorage.setItem('shijuan.bootFail',String(n+1));setTimeout(()=>{try{localStorage.setItem('shijuan.bootFail','0')}catch(e){}},12000)}catch(e){}
-const BUILD='12-11 16:04';
+const BUILD='12-11 16:09';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_NATIVE?'青灯 App':window.SHIJUAN_STANDALONE?'青灯独立版':window.claude?'青灯 · Claude 版':'青灯网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
@@ -1249,7 +1330,7 @@ async function renderShelf(){
  const cur=recent[0]||ms[0];
  if(cur){const rest=[...recent,...all].filter((m,i,arr)=>m!==cur&&arr.indexOf(m)===i).slice(0,2),pct=Math.round(prog(cur)*100),nb=liveBms(cur).length;
   $('#cont').innerHTML=`<div class="stack"><button class="book" data-open="${esc(cur.id)}" aria-label="打开《${esc(cur.title)}》">${coverHtml(cur)}</button>${rest[0]?coverHtml(rest[0],'b1'):''}${rest[1]?coverHtml(rest[1],'b2'):''}</div>
-  <div class="hx"><p class="greet">${esc(g[1])}</p><h1>${esc(cur.title)}</h1><p class="by">${esc(cur.author||'佚名')}</p>
+  <div class="hx"><p class="greet"><span>今日展卷</span>${esc(g[1])}</p><h1>${esc(cur.title)}</h1><p class="by">${esc(cur.author||'佚名')}</p>
   <div class="prog"><div class="meta"><span>${cur.last?`读至「${esc(cur.chTitle||'')}」`:'尚未展卷'}</span><div class="line"><i style="width:${Math.max(pct,0.5)}%"></i></div></div><span class="num">${pct}<small>%</small></span></div>
   <div class="acts"><button class="btn" data-open="${esc(cur.id)}">${cur.ghost?'在此收入，接着读':cur.last?'继续阅读':'开始阅读'}</button><span class="stat">${secs>30?`共读 ${fmtT(secs)}`:''}${secs>30&&nb?' · ':''}${nb?`书签 ${nb} 处`:''}</span></div></div>`}
  else $('#cont').innerHTML='';
@@ -1264,8 +1345,9 @@ async function renderShelf(){
  const lrow=m=>{const pc=Math.round(prog(m)*100),tg=(m.tags||[]).filter(t=>t!=='私密');return`<div class="lrow"><button class="book" data-open="${esc(m.id)}" aria-label="${m.ghost?'收入':'打开'}《${esc(m.title)}》">${coverHtml(m)}<span class="t"><b>${esc(m.title)}</b><span>${esc(m.author||'佚名')}${tg.length?' · '+esc(tg.join('、')):''}${m.ghost?' · 在别的设备上':''}</span></span><span class="pc">${pc?pc+'%':''}</span></button><button class="del" data-menu="${esc(m.id)}" aria-label="管理《${esc(m.title)}》">⋯</button></div>`};
  const SPC=['#2f4858','#3b4a5e','#7a5242','#56685a','#8a774b','#5c3e34','#2a3852','#665868','#45605e','#94684a','#3f4f3f','#704848'];
  const hh=t=>{let h=7;for(const c of String(t))h=(Math.imul(h,31)+c.charCodeAt(0))>>>0;return h};
- const spine=m=>{const h=hh(m.title+'|'+(m.author||'')),pc=prog(m),done=m.doneAt||pc>=.98,rd=!done&&(pc>0.005||m.last);
-  return`<button class="spine${m.ghost?' ghost':''}" data-open="${esc(m.id)}" data-sp="${esc(m.id)}" style="--c:${SPC[h%SPC.length]};--h:${148+(h>>5)%36}px" aria-label="打开《${esc(m.title)}》，长按可管理" title="${esc(m.title)}${m.author?' · '+esc(m.author):''}"><span class="tq">${esc(m.title)}</span>${rd?'<i class="rib"></i>':''}${done?'<i class="dn"></i>':''}</button>`};
+ const PAL=['#2c4760','#3a4650','#76503a','#84794d','#5f7f7c','#6a3a38','#4c3a30','#56653f','#6f6070','#3d5a6c'],CO=allCats(list),colOf=m=>{const t=(m.tags||[]).find(x=>x!=='私密');return t?PAL[CO.indexOf(t)%PAL.length]:'#3a4650'};
+ const spine=(m,cc)=>{const h=hh(m.title+'|'+(m.author||'')),pc=prog(m),done=m.doneAt||pc>=.98,rd=!done&&(pc>0.005||m.last);
+  return`<button class="spine${m.ghost?' ghost':''}" data-open="${esc(m.id)}" data-sp="${esc(m.id)}" style="--c:${cc||colOf(m)};--w:${31+(h>>5)%11}px" aria-label="打开《${esc(m.title)}》，长按可管理" title="${esc(m.title)}${m.author?' · '+esc(m.author):''}"><span class="tq">${esc(m.title)}</span>${rd?'<i class="rib"></i>':''}${done?'<i class="dn"></i>':''}</button>`};
  G.className='grid';
  if(!list.length)G.innerHTML=empty;
  else if(lay==='list'){G.className='blist';G.innerHTML=list.map(lrow).join('')}
@@ -1273,8 +1355,8 @@ async function renderShelf(){
   const rows=[],rd=list.filter(m=>stateOf(m)==='reading');if(rd.length>1)rows.push(['在读','reading',rd]);
   const cs=allCats(list).map(c=>[c,c,list.filter(m=>catMatch(m,c))]).filter(r=>r[2].length).sort((a,b)=>b[2].length-a[2].length);const big=cs.filter(r=>r[2].length>=3),small=cs.filter(r=>r[2].length<3);rows.push(...big);if(small.length===1)rows.push(small[0]);else if(small.length)rows.push([small.map(r=>r[0]).join(' · '),'',[...new Set(small.flatMap(r=>r[2]))]]);
   const nn=list.filter(m=>catMatch(m,'_none'));if(nn.length)rows.push([cs.length?'未分类':'全部书',cs.length?'_none':'all',nn]);
-  const MAX=Math.max(8,2*Math.floor((Math.min(innerWidth,1180)-2*Math.max(innerWidth*.05,20)-8)/41));G.innerHTML=rows.map(([t,f,ms2])=>`<section class="srow"><div class="rh"><h3>${esc(t)}<small>${ms2.length}</small></h3>${f&&ms2.length>MAX?`<button class="more" data-cat="${esc(f)}">全部 ${ms2.length} 本 ›</button>`:''}</div><div class="case">${ms2.slice(0,MAX).map(spine).join('')}</div></section>`).join('')+(cs.length?'':`<p class="empty-shelf" style="padding:0">给书分了类，这里会按类一排一排放。可以点上面的「自动归类」。</p>`)}
- else if(lay==='group'){G.className='rows';G.innerHTML=`<div class="case">${list.map(spine).join('')}</div>`}
+  const MAX=Math.max(8,2*Math.floor((Math.min(innerWidth,1180)-2*Math.max(innerWidth*.05,20)-8)/41));const CN=['壹','贰','叁','肆','伍','陆','柒','捌','玖','拾','拾壹','拾贰','拾叁','拾肆','拾伍'];G.innerHTML=rows.map(([t,f,ms2],ri)=>`<section class="srow"><div class="rh"><h3><i>${CN[ri]||ri+1}</i>${esc(t)}<small>${ms2.length} 卷</small></h3>${f&&ms2.length>MAX?`<button class="more" data-cat="${esc(f)}">全部 ${ms2.length} 卷 ›</button>`:''}</div><div class="case">${ms2.slice(0,MAX).map(m=>spine(m,CO.includes(f)?PAL[CO.indexOf(f)%PAL.length]:'')).join('')}</div></section>`).join('')+(cs.length?'':`<p class="empty-shelf" style="padding:0">给书分了类，这里会按类一排一排放。可以点上面的「自动归类」。</p>`)}
+ else if(lay==='group'){G.className='rows';G.innerHTML=`<div class="case">${list.map(m=>spine(m,CO.includes(VIEW.f)?PAL[CO.indexOf(VIEW.f)%PAL.length]:'')).join('')}</div>`}
  else G.innerHTML=list.map(cell).join('');
  shelfMetas=ms;renderDash([...ms,...ghosts]);setTimeout(stoLine,300);
 }
