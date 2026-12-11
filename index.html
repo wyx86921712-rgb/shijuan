@@ -708,7 +708,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
 }
 /* 古籍版框 */
 .gjp{position:relative;border:2px solid var(--ink);box-shadow:inset 0 0 0 3px var(--bg),inset 0 0 0 4px var(--ink);padding:16px 8px;margin-top:4px}
-.gjp.now{height:min(620px,calc(100svh - 250px));min-height:380px}
+.gjp.now{height:min(620px,calc(100svh - 290px - env(safe-area-inset-bottom)));min-height:360px}
 .gjs{display:flex;flex-direction:row-reverse;height:100%;overflow:hidden}
 .gjp .c{writing-mode:vertical-rl;padding:0 10px;margin:0;border-left:1px solid color-mix(in srgb,var(--ink) 18%,transparent);font-size:16px;letter-spacing:.22em;line-height:1;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
 .gjp .c:last-child{border-left:0}
@@ -724,7 +724,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
 .gjgo{font-size:15px;letter-spacing:.4em;border-bottom:1px solid var(--ink);padding:0 0 4px;border-radius:0;min-height:36px;min-width:0;color:var(--ink)}
 /* 书目 */
 #grid.gjToc{display:block}
-.gjp.toc{height:min(560px,calc(100svh - 330px));min-height:360px;padding:14px 4px}
+.gjp.toc{height:min(560px,calc(100svh - 350px - env(safe-area-inset-bottom)));min-height:320px;padding:14px 4px}
 .gjp.toc .gjs{flex-direction:row;direction:rtl;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .gjp.toc .gjs::-webkit-scrollbar{display:none}
 .gjp.toc .gjs>*{direction:ltr}
@@ -799,6 +799,8 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
 .pr3 div{padding-top:12px}
 .pr3 b{display:block;font-size:30px;font-weight:500}
 .pr3 span{font-size:11px;color:var(--mute);letter-spacing:.2em}
+.cats{touch-action:pan-x pan-y!important;overscroll-behavior-x:contain}
+.gjp.toc .gjs{touch-action:pan-x pan-y;overscroll-behavior-x:contain}
 .cats .sep{flex:none;width:1px;height:16px;background:var(--line);align-self:center;margin:0 4px}
 .cats button{flex:none;white-space:nowrap}
 </style>
@@ -818,7 +820,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
  <main class="wrap">
   <div class="sh"><h2>书架<small class="num" id="stat"></small></h2><div class="shr"><input class="find" id="find" type="search" placeholder="寻书名或作者" aria-label="寻书"><button class="ic sortb" id="bSort" hidden></button><span class="lays" id="lays" hidden><button data-lay="group"></button><button data-lay="grid"></button><button data-lay="list"></button></span><button class="smb" id="bShelfMenu" aria-haspopup="true">排列</button></div></div>
   <div class="smenu" id="smenu" hidden></div>
-  <div class="cats scroll" id="cats"></div>
+  <div class="cats" id="cats"></div>
   <div class="grid" id="grid"></div>
   <section id="gjRec"></section>
   <h2 class="tabh" id="recH">读书记录</h2>
@@ -900,7 +902,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
 
 <script>
 let SAFE=false;try{const n=+(localStorage.getItem('shijuan.bootFail')||0);SAFE=n>=2;localStorage.setItem('shijuan.bootFail',String(n+1));setTimeout(()=>{try{localStorage.setItem('shijuan.bootFail','0')}catch(e){}},12000)}catch(e){}
-const BUILD='12-11 17:28';
+const BUILD='12-11 17:34';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_NATIVE?'青灯 App':window.SHIJUAN_STANDALONE?'青灯独立版':window.claude?'青灯 · Claude 版':'青灯网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
