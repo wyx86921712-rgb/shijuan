@@ -482,7 +482,7 @@ html.mac.inapp .chrome.top{padding-left:84px}
 
 <script>
 let SAFE=false;try{const n=+(localStorage.getItem('shijuan.bootFail')||0);SAFE=n>=2;localStorage.setItem('shijuan.bootFail',String(n+1));setTimeout(()=>{try{localStorage.setItem('shijuan.bootFail','0')}catch(e){}},12000)}catch(e){}
-const BUILD='12-11 14:47';
+const BUILD='12-11 14:54';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_NATIVE?'青灯 App':window.SHIJUAN_STANDALONE?'青灯独立版':window.claude?'青灯 · Claude 版':'青灯网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
@@ -1714,7 +1714,7 @@ function renderCats(all){const cats=allCats(all);if(!SMART.some(x=>x[0]===VIEW.f
  const chip=(k,l,n)=>`<button data-cat="${esc(k)}" aria-pressed="${VIEW.f===k}">${esc(l)}<small>${n}</small></button>`;
  let h=SMART.map(([k,l])=>chip(k,l,k==='want'?liveWant().length:all.filter(m=>catMatch(m,k)).length)).join('')+cats.map(c=>chip(c,c,all.filter(m=>catMatch(m,c)).length)).join('');
  h+=PRIV?chip('私密','私密',all.filter(m=>catMatch(m,'私密')).length)+`<button class="lock" data-priv-lock>锁上</button>`:`<button class="lock" data-priv>私密</button>`;
- h+=`<button data-cat-new>＋ 分类</button>`;if(AI('cat')&&all.some(m=>!m.ghost&&m.id!=='sample'&&!(m.tags||[]).length))h+=`<button class="ai" data-cat-ai>让 Claude 归类</button>`;
+ h+=`<button data-cat-new>＋ 分类</button>`;if(all.some(m=>!m.ghost&&m.id!=='sample'&&!(m.tags||[]).length))h+=`<button class="ai" data-cat-ai>${AI('cat')?'让 Claude 归类':'自动归类'}</button>`;
  if(cats.includes(VIEW.f))h+=`<button data-cat-edit>重命名或删除「${esc(VIEW.f)}」</button>`;
  $('#cats').innerHTML=h;$('#bSort').textContent={recent:'按最近阅读',added:'按加入时间',title:'按书名'}[VIEW.sort]||'按最近阅读'}
 function askText(msg,val='',secret=false,max=12){return new Promise(res=>{const inp=$('#dlgIn');inp.hidden=false;inp.value=val;inp.type=secret?'password':'text';inp.maxLength=secret?Math.max(32,max):max;$('#dlgMsg').textContent=msg;$('#dlg').classList.add('on');$('#scrim').classList.add('on');setTimeout(()=>inp.focus(),60);
@@ -1739,14 +1739,53 @@ $('#bpPriv').onclick=async()=>{if(!bpTags.includes('私密')&&!pinH()){if(!await
 $('#bpDone').onclick=async()=>{const id=bpId;const m=(await allMeta()).find(x=>x.id===id);if(!m)return;const now=Date.now();m.doneAt=m.doneAt?0:now;m.doneT=now;await putMeta(m);if(M&&M.id===id){M.doneAt=m.doneAt;M.doneT=now}queuePush(m,500);if(m.doneAt)wantDone(m.title);$('#bpDone').textContent=m.doneAt?'取消读完':'标记为读完';toast(m.doneAt?`《${m.title}》记为读完`:'已取消读完');renderShelf()};
 $('#bpDel').onclick=()=>{const id=bpId;$('#bookPop').hidden=true;removeBook(id)};
 document.addEventListener('pointerdown',e=>{const bp=$('#bookPop');if(!bp.hidden&&!bp.contains(e.target)&&!e.target.closest('[data-menu]'))bp.hidden=true});
-async function aiClassify(){const SA=AI('cat');if(!SA)return;const ms=(await allMeta()).filter(m=>!(m.tags||[]).length&&m.id!=='sample').slice(0,80);if(!ms.length){toast('每本书都已有分类');return}
+async function aiClassify(){const SA=AI('cat');if(!SA)return localClassify();const ms=(await allMeta()).filter(m=>!(m.tags||[]).length&&m.id!=='sample').slice(0,80);if(!ms.length){toast('每本书都已有分类');return}
  busy(true,'Claude 正在为书归类…');
  try{const list=ms.map((m,i)=>({i,书名:m.title,作者:m.author||''}));const cats=allCats(shelfMetas);
   const r=await SA.json(`为一位读者的私人书架归类。已有分类：${cats.length?cats.join('、'):'（无）'}。优先沿用已有分类；确有需要再新建，新分类用两到四个汉字（如 文学、历史、哲学、诗词、科普、商业、艺术、漫画、外文、工具书），整个书架的分类合计不超过八个。每本书给一到两个分类。\n只回复一个 JSON 对象：键是书的编号 i，值是分类数组，例如 {"0":["文学"],"1":["历史","传记"]}，不要其他文字。\n\n${JSON.stringify(list)}`,{modelTier:'quick'});
   let n=0;const now=Date.now();for(const x of list){const t=r&&(r[x.i]??r[String(x.i)]);if(!Array.isArray(t))continue;const tags=[...new Set(t.map(v=>String(v).trim().slice(0,12)).filter(Boolean))].slice(0,2);if(!tags.length)continue;
    const m=ms[x.i];m.tags=tags;m.tagsT=now;await putMeta(m);queuePush(m,800);n++;for(const g of tags)if(!CATS.includes(g))CATS.push(g)}
   saveCats();busy(false);toast(n?`已为 ${n} 本书归类，可随时在「⋯」里调整`:'这次没能归类，稍后再试');renderShelf()}
- catch(e){busy(false);toast(e?.code==='not_granted'?'没有获准调用 Claude':'没能归类，稍后再试')}}
+ catch(e){busy(false);if(e?.code==='cancelled')return;toast(e?.code==='not_granted'?'没有获准调用 Claude，改用本机归类':'Claude 没能归类，改用本机归类');await localClassify()}}
+
+/* ---------- 本机归类：不靠 Claude，按书名、作者、EPUB 的主题词，再看正文开头的用词来判断 ---------- */
+const LC=[
+ ['诗词',/诗|词|赋|楚辞|乐府|元曲|骈文|韵文|绝句|律诗|poem|poetry|verse/i,['李白','杜甫','苏轼','苏东坡','李清照','王维','白居易','陶渊明','辛弃疾','纳兰','李商隐','杜牧','柳永','陆游','屈原','海子','顾城','北岛','席慕蓉','泰戈尔'],/平仄|七言|五言|词牌|唐诗|宋词|诗人/g],
+ ['历史',/史|朝|帝国|王朝|战争|革命|春秋|战国|三国|秦汉|两汉|魏晋|隋唐|明朝|清朝|宋朝|唐朝|汉朝|元朝|通鉴|文明|二战|一战|考古|history|war|empire/i,['司马迁','黄仁宇','钱穆','吕思勉','许倬云','当年明月','易中天','史景迁','费正清','霍布斯鲍姆','汤因比','房龙','戴蒙德','弗兰科潘','王笛','葛兆光','高华'],/皇帝|朝廷|年间|史料|史书|王朝|起义|战役|大臣|政权|即位|公元前/g],
+ ['哲学',/哲学|思想|论语|孟子|老子|庄子|道德经|周易|易经|荀子|韩非|墨子|伦理|形而上|存在|理性|逻辑|禅|佛|心学|传习录|philosoph|ethic|logic/i,['尼采','康德','黑格尔','柏拉图','亚里士多德','苏格拉底','叔本华','维特根斯坦','海德格尔','萨特','王阳明','朱熹','冯友兰','罗素','笛卡尔','休谟','斯宾诺莎','孔子'],/存在|本体|形而上|理性|先验|辩证|意识|道德|伦理|命题|子曰|仁义/g],
+ ['科普',/宇宙|物理|生物|进化|演化|基因|量子|大脑|天文|数学|化学|科学|自然|时间简史|细胞|地球|生命|医学|病毒|science|physics|biology|universe|brain|evolution/i,['霍金','道金斯','卡尔·萨根','萨根','费曼','加来道雄','比尔·布莱森','尤瓦尔','赫拉利','卡罗·罗韦利','悉达多'],/实验|科学家|分子|原子|细胞|基因|物种|宇宙|星系|能量|粒子|进化|神经元/g],
+ ['商业',/经济|金融|投资|管理|商业|营销|创业|股票|财富|公司|领导力|战略|货币|理财|经营|销售|business|econom|invest|financ|market|management/i,['巴菲特','芒格','德鲁克','彼得·德鲁克','凯恩斯','亚当·斯密','索罗斯','达利欧','吴军','曼昆','塔勒布'],/市场|企业|投资|利润|股票|资本|客户|管理者|增长|经济学|收益|成本/g],
+ ['心理',/心理|情绪|人格|认知|焦虑|抑郁|习惯|自我|幸福|亲密关系|沟通|原生家庭|psycholog|mind|habit|happiness/i,['弗洛伊德','荣格','阿德勒','马斯洛','卡尼曼','丹尼尔·卡尼曼','武志红','岸见一郎','西奥迪尼','塞利格曼','米哈里'],/心理|情绪|潜意识|焦虑|认知|行为|人格|治疗|咨询师|童年/g],
+ ['艺术',/艺术|绘画|美术|设计|音乐|电影|摄影|建筑|书法|美学|戏剧|art|design|music|film|photograph|architect/i,['贡布里希','蒋勋','朱光潜','宗白华','约翰·伯格','苏珊·桑塔格'],/画家|作品|色彩|构图|旋律|乐章|镜头|笔墨|美学|雕塑/g],
+ ['传记',/传$|传[（(:：·]|自传|回忆录|传记|一生|生平|口述|biography|memoir/i,['艾萨克森','沃尔特·艾萨克森','茨威格'],/出生于|童年时|去世|晚年|他的一生|她的一生/g],
+ ['技术',/编程|程序|算法|代码|计算机|软件|数据库|数据结构|机器学习|深度学习|人工智能|操作系统|网络协议|python|java|javascript|c\+\+|linux|programming|algorithm|software|computer/i,['高德纳','Knuth','侯捷'],/函数|变量|代码|算法|编译|接口|数据库|服务器|class |def |return /g],
+ ['漫画',/漫画|画集|绘本|comic|manga/i,[],null],
+ ['文学',/小说|故事|散文|随笔|文集|全集|长篇|中篇|短篇|演义|传奇|志异|红楼梦|西游|水浒|三国演义|围城|活着|边城|呐喊|彷徨|novel|stories|fiction/i,['鲁迅','莫言','余华','金庸','古龙','梁羽生','张爱玲','老舍','沈从文','钱钟书','巴金','茅盾','冰心','王小波','三毛','汪曾祺','路遥','阿城','贾平凹','陈忠实','曹雪芹','吴承恩','施耐庵','罗贯中','蒲松龄','刘慈欣','东野圭吾','村上春树','川端康成','夏目漱石','太宰治','马尔克斯','卡夫卡','加缪','海明威','托尔斯泰','陀思妥耶夫斯基','雨果','狄更斯','简·奥斯汀','奥斯汀','毛姆','卡尔维诺','博尔赫斯','米兰·昆德拉','昆德拉','福克纳','菲茨杰拉德','契诃夫','屠格涅夫','巴尔扎克','司汤达','歌德','莎士比亚','阿加莎','柯南·道尔','J.K.罗琳','罗琳','史铁生','毕飞宇','严歌苓','王安忆','苏童','刘震云','麦家','马伯庸','亦舒','琼瑶','三毛','席绢','南派三叔','天蚕土豆','唐家三少','猫腻','辰东'],/[“「][^”」\n]{1,80}[”」]|(?:说|道|笑道|问道)[：:]/g]];
+const LC_SYN={文学:['小说','文学'],历史:['历史','史学'],科普:['科普','科学'],商业:['商业','经济','财经','金融'],技术:['技术','编程','计算机'],哲学:['哲学','思想'],心理:['心理','心理学'],诗词:['诗词','诗歌'],艺术:['艺术'],传记:['传记','人物'],漫画:['漫画'],外文:['外文','英文','外语']};
+async function bookSample(m){const f=fileBlob(await getFile(m.id).catch(()=>null));if(!f)return '';
+ try{if(['txt','md','html'].includes(m.type)){let u=new Uint8Array(await f.slice(0,40000).arrayBuffer());if(u.length===40000){let i=u.length-1;while(i>u.length-8&&u[i]>=0x80)i--;u=u.slice(0,i)}return decode(u.buffer).replace(/<[^>]+>/g,' ')}
+  if(m.type==='epub'&&f.size<60e6){await loadZip();const z=await JSZip.loadAsync(f);const opfP=(await z.file('META-INF/container.xml')?.async('string')||'').match(/full-path="([^"]+)"/)?.[1];const opf=opfP?await z.file(opfP)?.async('string')||'':'';
+   const meta=[...opf.matchAll(/<dc:(subject|description)[^>]*>([\s\S]*?)<\/dc:\1>/g)].map(x=>x[2]).join(' ');
+   const base=opfP?opfP.replace(/[^/]*$/,''):'';const ids=[...opf.matchAll(/<itemref[^>]*idref="([^"]+)"/g)].map(x=>x[1]);let txt='';
+   for(const id of ids.slice(1,8)){const h=opf.match(new RegExp(`<item[^>]*id="${id.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}"[^>]*>`))?.[0]?.match(/href="([^"]+)"/)?.[1];const fz=h&&z.file(decodeURIComponent(base+h));if(!fz)continue;txt+=(await fz.async('string')).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ')+' ';if(txt.length>30000)break}
+   return '\u0001'+meta.replace(/<[^>]+>/g,' ')+'\u0001'+txt.slice(0,30000)}}catch(e){}return ''}
+function lcScore(m,smp){const title=String(m.title||''),au=String(m.author||'');const sc={};const add=(k,v)=>sc[k]=(sc[k]||0)+v;
+ if(m.type==='cbz')add('漫画',10);
+ const meta=smp.startsWith('\u0001')?smp.split('\u0001')[1]:'',body=smp.startsWith('\u0001')?smp.split('\u0001')[2]:smp;
+ for(const [k,re,aus,bre] of LC){const r=new RegExp(re.source,re.flags.replace('g',''));if(r.test(title))add(k,6);if(meta&&r.test(meta))add(k,4);if(aus.some(a=>au.includes(a)))add(k,7);
+  if(bre&&body.length>800){const n=(body.match(bre)||[]).length/Math.max(1,body.length/10000);if(k==='文学'){if(n>25)add(k,4);else if(n>12)add(k,2)}else if(n>8)add(k,3);else if(n>4)add(k,1.5)}}
+ if(sc['传记']&&sc['文学']&&!/小说/.test(title))sc['文学']*=.5;
+ const cjk=(title.match(/[\u3400-\u9fff]/g)||[]).length,lat=(title.match(/[a-z]/gi)||[]).length;const bodyCjk=(body.slice(0,4000).match(/[\u3400-\u9fff]/g)||[]).length;
+ if(!cjk&&/[a-z]{3,}/i.test(title.replace(/[0-9a-f]{4,}/gi,''))&&!/^[0-9a-f]{8}-/i.test(title)&&(!body||bodyCjk<50))add('外文',5);
+ return Object.entries(sc).filter(([,v])=>v>=3).sort((a,b)=>b[1]-a[1])}
+async function localClassify(){const ms=(await allMeta()).filter(m=>!(m.tags||[]).length&&m.id!=='sample'&&!m.ghost);if(!ms.length){toast('每本书都已有分类');return}
+ const have=allCats(shelfMetas);const pick=k=>have.find(c=>(LC_SYN[k]||[k]).includes(c))||k;let n=0;const now=Date.now();
+ try{for(let i=0;i<ms.length;i++){busy(true,`本机归类 · ${i+1} / ${ms.length}`);const m=ms[i];
+   let r=lcScore(m,'');if(!r.length||r[0][1]<6)r=lcScore(m,await bookSample(m));if(!r.length)continue;
+   const tags=[pick(r[0][0])];if(r[1]&&r[1][1]>=r[0][1]*.75&&r[1][1]>=5)tags.push(pick(r[1][0]));
+   m.tags=[...new Set(tags)];m.tagsT=now;await putMeta(m);queuePush(m,800);n++;for(const g of m.tags)if(!CATS.includes(g))CATS.push(g)}}
+ catch(e){reportErr(e)}
+ saveCats();busy(false);const left=ms.length-n;toast(n?`已为 ${n} 本书归类${left?`，${left} 本看不出类别，可在「⋯」里手动分`:''}；随时可以调整`:'这些书看不出类别，可以在每本书的「⋯」里手动分');renderShelf()}
 
 /* ---------- PDF 转为文字版：抽字、去页眉页码、接段、分章 ---------- */
 /* 取图只算位置、不解原图：整页按约 1000 像素宽渲染一次，再把插图那块裁下来。
