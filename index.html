@@ -618,6 +618,52 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
  .today .ring,.today .ring svg{width:58px!important;height:58px!important}
  .today .wk{gap:3px!important}.today .wk>span{width:11px!important}.today .wk i{width:6px!important}
 }
+
+/* ===== 第七版：书的立体感靠书脊与书页，阴影改为多层柔影（光从左上来） ===== */
+:root{--sh:light-dark(#2a1d10,#000)}
+.cover{border-radius:2px 5px 5px 2px!important;transform:none!important;
+ box-shadow:
+  0 .5px .5px color-mix(in srgb,var(--sh) 14%,transparent),
+  1px 1px 2px color-mix(in srgb,var(--sh) 10%,transparent),
+  2px 3px 5px color-mix(in srgb,var(--sh) 9%,transparent),
+  4px 7px 12px color-mix(in srgb,var(--sh) 8%,transparent),
+  8px 14px 26px color-mix(in srgb,var(--sh) 7%,transparent)!important}
+/* 书脊：一道折痕 + 一道高光；右缘一点书页厚度；整体一层很淡的光泽 */
+.cover::after{background:
+  linear-gradient(90deg,#00000033 0,#00000014 1.2%,#ffffff40 2.2%,#ffffff12 3.6%,#00000010 5%,#0000 8%,#0000 94%,#ffffff1f 97.5%,#0000001a 100%),
+  linear-gradient(155deg,#ffffff1c 0,#ffffff00 38%,#00000000 70%,#0000000f 100%)!important}
+.cover::before{content:"";position:absolute;top:2px;bottom:2px;right:-3px;width:3px;border-radius:0 2px 2px 0;z-index:-1;
+ background:repeating-linear-gradient(180deg,#f3efe6 0 1px,#e2dccf 1px 2px);box-shadow:1px 1px 2px #0000001f}
+.cover{overflow:visible!important}
+.cover>svg,.cover img{border-radius:inherit}
+/* 去掉压在书下面的那团灰影 */
+.stack::after{display:none!important}
+.stack>.b1{filter:brightness(.95)!important}.stack>.b2{filter:brightness(.9)!important}
+/* 悬停/按下：轻轻抬起，阴影随之拉长 */
+.book:hover .cover,.book:focus-visible .cover{transform:translateY(-3px)!important;box-shadow:
+  0 .5px .5px color-mix(in srgb,var(--sh) 12%,transparent),2px 3px 6px color-mix(in srgb,var(--sh) 9%,transparent),
+  6px 12px 20px color-mix(in srgb,var(--sh) 9%,transparent),12px 22px 38px color-mix(in srgb,var(--sh) 8%,transparent)!important}
+.book:active .cover{transform:translateY(-1px)!important}
+.cover{transition:transform .3s cubic-bezier(.2,.7,.2,1),box-shadow .3s!important}
+/* 书架封面下的进度线离书远一点，不像地面 */
+.srow .pbar{margin-top:14px!important;opacity:.8}
+/* 夜里：黑底上阴影看不见，改用一圈极淡的亮边勾出书形 */
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cover{box-shadow:0 0 0 .5px #ffffff14,2px 4px 10px #0009,6px 12px 28px #0007!important}
+ :root:not([data-theme=light]) .cover::before{background:repeating-linear-gradient(180deg,#bdb6a8 0 1px,#a29b8e 1px 2px)}}
+:root[data-theme=dark] .cover{box-shadow:0 0 0 .5px #ffffff14,2px 4px 10px #0009,6px 12px 28px #0007!important}
+:root[data-theme=dark] .cover::before{background:repeating-linear-gradient(180deg,#bdb6a8 0 1px,#a29b8e 1px 2px)}
+
+/* 统一覆盖早先各处的书影（它们选择器更具体） */
+#shelf .cover,#shelf .stack .cover,#shelf .stack>.book .cover,#shelf .srow .cell .cover,#shelf .grid .cover{box-shadow:
+  0 .5px .5px color-mix(in srgb,var(--sh) 14%,transparent),
+  1px 1px 2px color-mix(in srgb,var(--sh) 10%,transparent),
+  2px 3px 5px color-mix(in srgb,var(--sh) 9%,transparent),
+  4px 7px 12px color-mix(in srgb,var(--sh) 8%,transparent),
+  8px 14px 26px color-mix(in srgb,var(--sh) 7%,transparent)!important}
+#shelf .book:hover .cover{box-shadow:0 .5px .5px color-mix(in srgb,var(--sh) 12%,transparent),2px 3px 6px color-mix(in srgb,var(--sh) 9%,transparent),6px 12px 20px color-mix(in srgb,var(--sh) 9%,transparent),12px 22px 38px color-mix(in srgb,var(--sh) 8%,transparent)!important}
+#shelf .stack>.b1,#shelf .stack>.b2{box-shadow:1px 1px 2px color-mix(in srgb,var(--sh) 12%,transparent),3px 4px 8px color-mix(in srgb,var(--sh) 8%,transparent)!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #shelf .cover{box-shadow:0 0 0 .5px #ffffff14,2px 4px 10px #0009,6px 12px 28px #0007!important}}
+:root[data-theme=dark] #shelf .cover{box-shadow:0 0 0 .5px #ffffff14,2px 4px 10px #0009,6px 12px 28px #0007!important}
 </style>
 </head>
 <body>
@@ -709,7 +755,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
 
 <script>
 let SAFE=false;try{const n=+(localStorage.getItem('shijuan.bootFail')||0);SAFE=n>=2;localStorage.setItem('shijuan.bootFail',String(n+1));setTimeout(()=>{try{localStorage.setItem('shijuan.bootFail','0')}catch(e){}},12000)}catch(e){}
-const BUILD='12-11 16:22';
+const BUILD='12-11 16:24';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_NATIVE?'青灯 App':window.SHIJUAN_STANDALONE?'青灯独立版':window.claude?'青灯 · Claude 版':'青灯网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
