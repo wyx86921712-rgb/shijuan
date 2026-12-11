@@ -517,6 +517,48 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
  .hx .acts .stat{display:none}
  .sh h2{font-size:21px}
 }
+
+/* ===== 第二版：上轻、中稳、下实 —— 书架做成书脊竖立的书柜 ===== */
+:root{--plank:light-dark(#b59d76,#4b3b29);--plankd:light-dark(#8c7656,#241c13);--plankhi:light-dark(#cdb893,#6b5436)}
+/* 继续阅读：不再是浮起的大卡片，只是一段安静的版面 */
+.hero{background:none!important;box-shadow:none!important;outline:0!important;border-radius:0!important;padding:10px 0 22px!important;margin-top:0;border-bottom:1px solid var(--line)!important}
+.stack{width:clamp(96px,11vw,140px)!important;margin-right:clamp(0px,2vw,24px)!important}
+.stack>.b1,.stack>.b2,.stack::after{display:none}
+.stack .cover{box-shadow:0 1px 2px #0002,0 12px 22px -14px #0009!important}
+.hx h1{font-size:clamp(22px,2.6vw,32px)!important;margin-bottom:6px}
+.hx .by{margin-bottom:16px}
+.hx .greet{margin-bottom:8px}
+/* 今日三格：融进版面的一行，细线分隔 */
+.strip{gap:0;margin:0;border-bottom:1px solid var(--line)}
+.tile{background:none;border-radius:0;justify-content:center;padding:12px 4px;min-height:58px}
+.tile+.tile{box-shadow:inset 1px 0 0 var(--line)}
+.tile svg{width:28px;height:28px}
+.tile b{font-size:19px}
+/* 书柜：每层一块木隔板，书脊竖立，题签竖写书名 */
+#grid.rows .srow{margin-bottom:22px}
+#grid.rows .srow .rh{margin-bottom:10px}
+.case{display:grid;grid-template-columns:repeat(auto-fill,38px);grid-auto-rows:204px;column-gap:3px;align-items:end;padding:0 6px;
+ background:linear-gradient(to bottom,#0000 0 194px,var(--plankhi) 194px 195px,var(--plank) 195px 200px,var(--plankd) 200px 202px,#0000 202px) 0 0/100% 204px repeat-y}
+.spine{position:relative;height:var(--h);width:100%;min-width:0;min-height:0;margin:0 0 10px;padding:0;border-radius:2px 2px 1px 1px;
+ background:linear-gradient(90deg,#00000042 0,#ffffff1c 20%,#ffffff00 46%,#00000030 100%),var(--c);
+ box-shadow:inset 0 10px 0 -8px #ffffff30,inset 0 -10px 0 -8px #ffffff30,1px 0 0 #00000030;
+ transition:transform .22s cubic-bezier(.2,.7,.2,1);-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.spine:hover{transform:translateY(-7px)}
+.spine:active{transform:translateY(-4px)}
+.spine .tq{position:absolute;top:14px;left:50%;transform:translateX(-50%);writing-mode:vertical-rl;text-orientation:mixed;width:22px;max-height:calc(100% - 36px);
+ overflow:hidden;white-space:nowrap;text-overflow:ellipsis;background:#f1e9d6;color:#2a241c;font-size:12px;line-height:22px;letter-spacing:.14em;padding:8px 0;box-shadow:0 0 0 1px #0000001f,inset 0 0 0 2px #f1e9d6,inset 0 0 0 3px #00000014}
+.spine .rib{position:absolute;bottom:-16px;right:7px;width:5px;height:22px;background:var(--seal);clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%);z-index:2;pointer-events:none}
+.spine .dn{position:absolute;bottom:9px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#e6d39d;opacity:.9}
+.spine.ghost{background:none;box-shadow:inset 0 0 0 1px var(--mute)}
+.spine.ghost .tq{background:none;color:var(--mute);box-shadow:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .spine{filter:brightness(.82) saturate(.9)}:root:not([data-theme=light]) .spine .tq{background:#e2d6bd}}
+:root[data-theme=dark] .spine{filter:brightness(.82) saturate(.9)}:root[data-theme=dark] .spine .tq{background:#e2d6bd}
+.srow h3::before{height:12px;width:2px}
+@media (max-width:700px){
+ .stack{width:78px!important}
+ .hero{padding:4px 0 16px!important;gap:16px!important}
+ .hx h1{font-size:19px!important}
+}
 </style>
 </head>
 <body>
@@ -527,7 +569,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
  </header>
  <div class="wrap"><section class="hero" id="cont"></section><section class="strip" id="strip" aria-label="今日读书"></section></div>
  <main class="wrap">
-  <div class="sh"><h2>书架<small class="num" id="stat"></small></h2><div class="shr"><input class="find" id="find" type="search" placeholder="寻书名或作者" aria-label="寻书"><button class="ic sortb" id="bSort"></button><span class="lays" id="lays" role="group" aria-label="书架样式"><button data-lay="group">分排</button><button data-lay="grid">书墙</button><button data-lay="list">列表</button></span></div></div>
+  <div class="sh"><h2>书架<small class="num" id="stat"></small></h2><div class="shr"><input class="find" id="find" type="search" placeholder="寻书名或作者" aria-label="寻书"><button class="ic sortb" id="bSort"></button><span class="lays" id="lays" role="group" aria-label="书架样式"><button data-lay="group">书脊</button><button data-lay="grid">封面</button><button data-lay="list">列表</button></span></div></div>
   <div class="cats scroll" id="cats"></div>
   <div class="grid" id="grid"></div>
   <details class="rec" id="rec"><summary><b>读书记录</b><span>日历 · 每日目标 · 温故生词</span></summary><section class="dash" id="dash"></section></details>
@@ -607,7 +649,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
 
 <script>
 let SAFE=false;try{const n=+(localStorage.getItem('shijuan.bootFail')||0);SAFE=n>=2;localStorage.setItem('shijuan.bootFail',String(n+1));setTimeout(()=>{try{localStorage.setItem('shijuan.bootFail','0')}catch(e){}},12000)}catch(e){}
-const BUILD='12-11 15:13';
+const BUILD='12-11 16:04';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_NATIVE?'青灯 App':window.SHIJUAN_STANDALONE?'青灯独立版':window.claude?'青灯 · Claude 版':'青灯网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
@@ -1220,6 +1262,10 @@ async function renderShelf(){
  for(const b of document.querySelectorAll('#lays button'))b.setAttribute('aria-pressed',b.dataset.lay===lay);
  const cell=m=>{const pc=prog(m)*100;return`<div class="cell"><button class="book" data-open="${esc(m.id)}" aria-label="${m.ghost?'收入':'打开'}《${esc(m.title)}》">${coverHtml(m)}<span class="pbar"><i style="width:${pc.toFixed(1)}%"></i></span><div class="meta">${esc(m.title)}<span>${esc(m.author||'佚名')}${pc>=1?` · <span class="num" style="display:inline;font-size:14px">${Math.round(pc)}%</span>`:''}</span></div></button><button class="del" data-menu="${esc(m.id)}" aria-label="管理《${esc(m.title)}》">⋯</button></div>`};
  const lrow=m=>{const pc=Math.round(prog(m)*100),tg=(m.tags||[]).filter(t=>t!=='私密');return`<div class="lrow"><button class="book" data-open="${esc(m.id)}" aria-label="${m.ghost?'收入':'打开'}《${esc(m.title)}》">${coverHtml(m)}<span class="t"><b>${esc(m.title)}</b><span>${esc(m.author||'佚名')}${tg.length?' · '+esc(tg.join('、')):''}${m.ghost?' · 在别的设备上':''}</span></span><span class="pc">${pc?pc+'%':''}</span></button><button class="del" data-menu="${esc(m.id)}" aria-label="管理《${esc(m.title)}》">⋯</button></div>`};
+ const SPC=['#2f4858','#3b4a5e','#7a5242','#56685a','#8a774b','#5c3e34','#2a3852','#665868','#45605e','#94684a','#3f4f3f','#704848'];
+ const hh=t=>{let h=7;for(const c of String(t))h=(Math.imul(h,31)+c.charCodeAt(0))>>>0;return h};
+ const spine=m=>{const h=hh(m.title+'|'+(m.author||'')),pc=prog(m),done=m.doneAt||pc>=.98,rd=!done&&(pc>0.005||m.last);
+  return`<button class="spine${m.ghost?' ghost':''}" data-open="${esc(m.id)}" data-sp="${esc(m.id)}" style="--c:${SPC[h%SPC.length]};--h:${148+(h>>5)%36}px" aria-label="打开《${esc(m.title)}》，长按可管理" title="${esc(m.title)}${m.author?' · '+esc(m.author):''}"><span class="tq">${esc(m.title)}</span>${rd?'<i class="rib"></i>':''}${done?'<i class="dn"></i>':''}</button>`};
  G.className='grid';
  if(!list.length)G.innerHTML=empty;
  else if(lay==='list'){G.className='blist';G.innerHTML=list.map(lrow).join('')}
@@ -1227,11 +1273,18 @@ async function renderShelf(){
   const rows=[],rd=list.filter(m=>stateOf(m)==='reading');if(rd.length>1)rows.push(['在读','reading',rd]);
   const cs=allCats(list).map(c=>[c,c,list.filter(m=>catMatch(m,c))]).filter(r=>r[2].length).sort((a,b)=>b[2].length-a[2].length);const big=cs.filter(r=>r[2].length>=3),small=cs.filter(r=>r[2].length<3);rows.push(...big);if(small.length===1)rows.push(small[0]);else if(small.length)rows.push([small.map(r=>r[0]).join(' · '),'',[...new Set(small.flatMap(r=>r[2]))]]);
   const nn=list.filter(m=>catMatch(m,'_none'));if(nn.length)rows.push([cs.length?'未分类':'全部书',cs.length?'_none':'all',nn]);
-  const MAX=18;G.innerHTML=rows.map(([t,f,ms2])=>`<section class="srow"><div class="rh"><h3>${esc(t)}<small>${ms2.length}</small></h3>${f&&ms2.length>3?`<button class="more" data-cat="${esc(f)}">全部 ›</button>`:''}</div><div class="rs">${ms2.slice(0,MAX).map(cell).join('')}${ms2.length>MAX?`<button class="tail" data-cat="${esc(f)}">还有 ${ms2.length-MAX} 本 ›</button>`:''}</div></section>`).join('')+(cs.length?'':`<p class="empty-shelf" style="padding:0">给书分了类，这里会按类一排一排放。可以点上面的「自动归类」。</p>`)}
+  const MAX=Math.max(8,2*Math.floor((Math.min(innerWidth,1180)-2*Math.max(innerWidth*.05,20)-8)/41));G.innerHTML=rows.map(([t,f,ms2])=>`<section class="srow"><div class="rh"><h3>${esc(t)}<small>${ms2.length}</small></h3>${f&&ms2.length>MAX?`<button class="more" data-cat="${esc(f)}">全部 ${ms2.length} 本 ›</button>`:''}</div><div class="case">${ms2.slice(0,MAX).map(spine).join('')}</div></section>`).join('')+(cs.length?'':`<p class="empty-shelf" style="padding:0">给书分了类，这里会按类一排一排放。可以点上面的「自动归类」。</p>`)}
+ else if(lay==='group'){G.className='rows';G.innerHTML=`<div class="case">${list.map(spine).join('')}</div>`}
  else G.innerHTML=list.map(cell).join('');
  shelfMetas=ms;renderDash([...ms,...ghosts]);setTimeout(stoLine,300);
 }
 $('#find').addEventListener('input',renderShelf);
+{let lpT=0,lpOn=false,x0=0,y0=0;const G=$('#grid'),stop=()=>clearTimeout(lpT);
+ G.addEventListener('pointerdown',e=>{const b=e.target.closest('.spine');if(!b)return;lpOn=false;x0=e.clientX;y0=e.clientY;stop();lpT=setTimeout(()=>{lpOn=true;navigator.vibrate?.(10);openBookPop(b.dataset.sp,b)},520)});
+ G.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-x0)+Math.abs(e.clientY-y0)>10)stop()});
+ for(const ev of ['pointerup','pointercancel','pointerleave'])G.addEventListener(ev,stop);
+ G.addEventListener('click',e=>{if(lpOn&&e.target.closest('.spine')){lpOn=false;e.stopPropagation();e.preventDefault()}},true);
+ G.addEventListener('contextmenu',e=>{const b=e.target.closest('.spine');if(!b)return;e.preventDefault();openBookPop(b.dataset.sp,b)})}
 $('#shelf').addEventListener('click',async e=>{
  const st=e.target.closest('[data-strip]');if(st){const k=st.dataset.strip;if(k==='review'&&liveVoc().some(x=>(x.due||0)<=Date.now())){startReview();return}const r=$('#rec');r.open=true;setTimeout(()=>(k==='goal'?$('#bGoal'):r).scrollIntoView({behavior:'smooth',block:'center'}),60);return}
  if(e.target.closest('#bReview')){startReview();return}
