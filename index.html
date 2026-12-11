@@ -555,7 +555,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
 .smenu .ma{display:flex;flex-direction:column;margin-top:10px;border-top:1px solid var(--line);padding-top:4px}
 .smenu .ma button{justify-content:flex-start;text-align:left;min-height:40px;font-size:14px;padding:0 2px;color:var(--ink);letter-spacing:.06em}
 .smenu .ma [data-cat-ai]{color:var(--accent)}
-@media (max-width:700px){.cats{gap:2px!important;mask-image:none!important}.cats button{padding:0 9px!important;font-size:13px!important}.cats small{margin-left:3px!important;font-size:12px!important}.today{gap:12px;padding:12px 14px}.today .wk{gap:3px}.today .wk>span{width:10px}}
+@media (max-width:700px){.cats{gap:2px!important;mask-image:linear-gradient(90deg,#000 88%,#0000)!important;overflow-x:auto!important;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;padding-right:28px}.cats button{scroll-snap-align:start}.cats button{padding:0 9px!important;font-size:13px!important}.cats small{margin-left:3px!important;font-size:12px!important}.today{gap:12px;padding:12px 14px}.today .wk{gap:3px}.today .wk>span{width:10px}}
 
 /* ===== 第五版：原配色；首行回到立体叠放的书；重心下移 ===== */
 .hero{background:none!important;box-shadow:none!important;outline:0!important;border:0!important;border-radius:0!important;padding:18px 0 26px!important;margin-top:0!important}
@@ -799,6 +799,8 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
 .pr3 div{padding-top:12px}
 .pr3 b{display:block;font-size:30px;font-weight:500}
 .pr3 span{font-size:11px;color:var(--mute);letter-spacing:.2em}
+.cats .sep{flex:none;width:1px;height:16px;background:var(--line);align-self:center;margin:0 4px}
+.cats button{flex:none;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -898,7 +900,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
 
 <script>
 let SAFE=false;try{const n=+(localStorage.getItem('shijuan.bootFail')||0);SAFE=n>=2;localStorage.setItem('shijuan.bootFail',String(n+1));setTimeout(()=>{try{localStorage.setItem('shijuan.bootFail','0')}catch(e){}},12000)}catch(e){}
-const BUILD='12-11 17:23';
+const BUILD='12-11 17:28';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_NATIVE?'青灯 App':window.SHIJUAN_STANDALONE?'青灯独立版':window.claude?'青灯 · Claude 版':'青灯网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
@@ -2221,11 +2223,15 @@ function renderCats(all){const cats=allCats(all);if(!SMART.some(x=>x[0]===VIEW.f
  const chip=(k,l,n)=>`<button data-cat="${esc(k)}" aria-pressed="${VIEW.f===k}">${esc(l)}<small>${n}</small></button>`;
  const inCat=!SMART.some(x=>x[0]===VIEW.f),cn=VIEW.f==='_none'?'未分类':VIEW.f;
  let h=SMART.map(([k,l])=>chip(k,l,k==='want'?liveWant().length:all.filter(m=>catMatch(m,k)).length)).join('');
- h+=`<button class="catb" data-catmenu aria-pressed="${inCat}">${inCat?esc(cn)+`<small>${all.filter(m=>catMatch(m,VIEW.f)).length}</small>`:'分类'}<span class="cv">⌄</span></button>`;
- $('#cats').innerHTML=h;$('#bSort').textContent=SORTN[VIEW.sort]||'最近阅读';
+ const nn=all.filter(m=>catMatch(m,'_none')).length;
+ if(cats.length){h+='<i class="sep"></i>'+cats.map(c=>chip(c,c,all.filter(m=>catMatch(m,c)).length)).join('');if(nn)h+=chip('_none','未分类',nn)}
+ if(PRIV)h+=chip('私密','私密',all.filter(m=>catMatch(m,'私密')).length);
+ h+=`<button class="catb" data-catmenu aria-label="整理分类">${cats.length?'整理':'分类'}<span class="cv">⌄</span></button>`;
+ const C=$('#cats'),keep=C.scrollLeft;C.innerHTML=h;C.scrollLeft=keep;
+ if(inCat){const b=C.querySelector('[aria-pressed=true]');if(b){const r=b.getBoundingClientRect(),cr=C.getBoundingClientRect();if(r.left<cr.left||r.right>cr.right-30)C.scrollLeft+=r.left-cr.left-40}}$('#bSort').textContent=SORTN[VIEW.sort]||'最近阅读';
  $('#bShelfMenu').innerHTML=`${typeof GJ==='function'&&GJ()?'书目':LAYN[VIEW.lay||'group']} · ${SORTN[VIEW.sort]||'最近阅读'}<span class="cv">⌄</span>`}
 function catMenuHtml(all){const cats=allCats(all),n=c=>all.filter(m=>catMatch(m,c)).length,nn=n('_none');
- let h=`<p class="mh">分类</p><div class="ml">`+(cats.length?cats.map(c=>`<button data-cat="${esc(c)}" aria-pressed="${VIEW.f===c}">${esc(c)}<small>${n(c)}</small></button>`).join(''):'<span class="me">还没有分类</span>')+(cats.length&&nn?`<button data-cat="_none" aria-pressed="${VIEW.f==='_none'}">未分类<small>${nn}</small></button>`:'')+(PRIV?`<button data-cat="私密" aria-pressed="${VIEW.f==='私密'}">私密<small>${n('私密')}</small></button>`:'')+`</div>`;
+ let h=`<p class="mh">整理分类</p><div class="ml" hidden>`+(cats.length?cats.map(c=>`<button data-cat="${esc(c)}" aria-pressed="${VIEW.f===c}">${esc(c)}<small>${n(c)}</small></button>`).join(''):'<span class="me">还没有分类</span>')+(cats.length&&nn?`<button data-cat="_none" aria-pressed="${VIEW.f==='_none'}">未分类<small>${nn}</small></button>`:'')+(PRIV?`<button data-cat="私密" aria-pressed="${VIEW.f==='私密'}">私密<small>${n('私密')}</small></button>`:'')+`</div>`;
  h+=`<div class="ma">`+(nn&&all.some(m=>!m.ghost&&m.id!=='sample'&&!(m.tags||[]).length)?`<button data-cat-ai>${AI('cat')?'让 Claude 归类':'自动归类'}</button>`:'')+`<button data-cat-new>新建分类</button>`+(cats.includes(VIEW.f)?`<button data-cat-edit>重命名或删除「${esc(VIEW.f)}」</button>`:'')+(PRIV?`<button data-priv-lock>锁上私密书架</button>`:`<button data-priv>打开私密书架</button>`)+`</div>`;return h}
 function viewMenuHtml(){const L=VIEW.lay||'group',O=VIEW.sort||'recent',H=S.home||'guji';const homeSec=`<p class="mh">首页风格</p><div class="mo">${[['guji','古籍'],['poster','海报']].map(([k,l])=>`<button data-gj="home" data-v="${k}" aria-pressed="${H===k}">${l}</button>`).join('')}</div>`;
  if(typeof GJ==='function'&&GJ())return homeSec+`<p class="mh">排序</p><div class="mo">${Object.entries(SORTN).map(([k,l])=>`<button data-sort="${k}" aria-pressed="${O===k}">${l}</button>`).join('')}</div>`;
