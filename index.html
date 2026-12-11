@@ -474,7 +474,7 @@ html.mac.inapp .chrome.top{padding-left:84px}
 
 <script>
 let SAFE=false;try{const n=+(localStorage.getItem('shijuan.bootFail')||0);SAFE=n>=2;localStorage.setItem('shijuan.bootFail',String(n+1));setTimeout(()=>{try{localStorage.setItem('shijuan.bootFail','0')}catch(e){}},12000)}catch(e){}
-const BUILD='12-11 11:56';
+const BUILD='12-11 14:11';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_NATIVE?'青灯 App':window.SHIJUAN_STANDALONE?'青灯独立版':window.claude?'青灯 · Claude 版':'青灯网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
@@ -911,6 +911,7 @@ async function importFiles(list,opt={}){
   const done=await Promise.race([(async()=>{try{
   if(!f.size){st.fail.push([f.name,'是空文件']);return}
   const isPdf=/\.pdf$/i.test(f.name)||new TextDecoder('latin1').decode(new Uint8Array(await f.slice(0,5).arrayBuffer().catch(()=>new ArrayBuffer(0))))==='%PDF-';
+  if(!isPdf){const zb=await zipBackup(f).catch(()=>null);if(zb){tok.free=true;busy(false);await restoreBackup(zb);return}}
   let buf=null;try{if(!isPdf)buf=await f.arrayBuffer()}catch(e){st.fail.push([f.name,'读不到这个文件（如果在 iCloud 里，先在「文件」App 里点开下载好再收）']);return}
   const zb=!isPdf&&/\.zip$/i.test(f.name)?await isBackup(buf).catch(()=>false):false;if(zb){tok.free=true;busy(false);await restoreBackup(zb);return}
   const arc=isPdf?null:await unpackArchive(f,buf,opt.depth||0);
@@ -2004,17 +2005,31 @@ async function stoLine(){const el=$('#stoLine');if(!el)return;try{let fileV='';t
  el.textContent=`书库占用 ${mb>=1024?(mb/1024).toFixed(1)+' GB':Math.max(1,Math.round(mb))+' MB'}`+(STO.persist?' · 已设为长期保存，空间紧张时系统不会清掉':STO.persist===false?' · 系统暂未同意长期保存，记得常备份':'')}catch(x){}}
 function bkLine(){const el=$('#bkLine');if(!el)return;const t=lastBk();
  el.innerHTML=`数据握在自己手里：<button class="ic" id="bBackup" style="text-decoration:underline">备份全部</button> · <button class="ic" id="bRestore" style="text-decoration:underline">从备份恢复</button> · <button class="ic" id="bDup" style="text-decoration:underline">查重</button>${STANDALONE?` · <button class="ic" id="bCk" style="text-decoration:underline">${SAMP?.mine?'已连 Claude（断开）':'连接 Claude'}</button>`:''}${t?` · 上次备份 ${esc(new Date(t).toLocaleDateString('zh-CN'))}`:' · 还没备份过'}${DESK?.fs?'（桌面应用每周自动备份到「拾卷书库/备份」）':''}`}
-async function buildBackup(onp){await loadZip();const z=new JSZip(),ms=await allMeta();
+/* 备份与恢复都不把整个书库读进内存：打包时把各本书的 Blob 直接拼成 zip（只存不压），
+   恢复时只读 zip 的目录，再按需切出每本书。手机上书多也不会把内存撑爆 */
+const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+async function crcBlob(b){let c=0xFFFFFFFF;for(let o=0;o<b.size;o+=4194304){const u=new Uint8Array(await b.slice(o,o+4194304).arrayBuffer());for(let i=0;i<u.length;i++)c=CRCT[(c^u[i])&255]^(c>>>8)}return (c^0xFFFFFFFF)>>>0}
+async function zipBlob(ents,onp){const enc=new TextEncoder(),parts=[],cd=[];let off=0;
+ const d=new Date(),T=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),D=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+ for(let i=0;i<ents.length;i++){const e=ents[i],b=e.data instanceof Blob?e.data:new Blob([e.data]),nm=enc.encode(e.name),sz=b.size,crc=await crcBlob(b);
+  if(off+sz+30+nm.length>=0xFFFFFFFF)throw new Error('书库超过 4GB，一份备份装不下');
+  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint16(10,T,true);h.setUint16(12,D,true);h.setUint32(14,crc,true);h.setUint32(18,sz,true);h.setUint32(22,sz,true);h.setUint16(26,nm.length,true);
+  parts.push(h.buffer,nm,b);
+  const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x800,true);c.setUint16(12,T,true);c.setUint16(14,D,true);c.setUint32(16,crc,true);c.setUint32(20,sz,true);c.setUint32(24,sz,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+  cd.push(c.buffer,nm);off+=30+nm.length+sz;onp&&onp(i+1,ents.length)}
+ const cs=cd.reduce((a,x)=>a+x.byteLength,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,ents.length,true);e.setUint16(10,ents.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+ return new Blob([...parts,...cd,e.buffer],{type:'application/zip'})}
+async function buildBackup(onp){const ms=await allMeta(),ents=[];
  const man={app:'shijuan',v:1,at:Date.now(),dev:DEV,books:[],vocab:VOC,days:DAYS,cats:CATS,catsT,settings:S};
- for(let i=0;i<ms.length;i++){const m=ms[i];onp&&onp(i+1,ms.length);const {cover,...e}=m;
-  if(cover&&cover.buf){const ext=/png/.test(cover.type||'')?'png':/gif/.test(cover.type||'')?'gif':/webp/.test(cover.type||'')?'webp':'jpg';e.coverFile=`covers/${m.id}.${ext}`;e.coverType=cover.type||'';z.file(e.coverFile,cover.buf)}
-  if(m.type!=='sample'){const f=await getFile(m.id);if(f){e.file=`books/${safeName(m.title)}-${m.id}.${EXT[m.type]||'bin'}`;z.file(e.file,fileBlob(f))}}
+ for(let i=0;i<ms.length;i++){const m=ms[i];onp&&onp(i+1,ms.length,'整理');const {cover,...e}=m;
+  if(cover&&cover.buf){const ext=/png/.test(cover.type||'')?'png':/gif/.test(cover.type||'')?'gif':/webp/.test(cover.type||'')?'webp':'jpg';e.coverFile=`covers/${m.id}.${ext}`;e.coverType=cover.type||'';ents.push({name:e.coverFile,data:cover.buf})}
+  if(m.type!=='sample'){const b=fileBlob(await getFile(m.id));if(b){e.file=`books/${safeName(m.title)}-${m.id}.${EXT[m.type]||'bin'}`;ents.push({name:e.file,data:b})}}
   man.books.push(e)}
- z.file('shijuan.json',JSON.stringify(man));z.file('读我.txt',README_TXT);
- return z.generateAsync({type:'blob',compression:'STORE'})}
-async function pruneBackups(dir){try{const xs=(await DESK.fs.readdir(dir)).filter(e=>e.isFile&&/^(青灯|青灯)备份-.*\.zip$/.test(e.name)).map(e=>e.name).sort();for(const n of xs.slice(0,Math.max(0,xs.length-6)))await DESK.shell.trashItem(dir+'/'+n).catch(()=>{})}catch(e){}}
+ ents.push({name:'shijuan.json',data:JSON.stringify(man)},{name:'读我.txt',data:README_TXT});
+ return zipBlob(ents,onp&&((i,n)=>onp(i,n,'打包')))}
+async function pruneBackups(dir){try{const xs=(await DESK.fs.readdir(dir)).filter(e=>e.isFile&&/^(拾卷|青灯)备份-.*\.zip$/.test(e.name)).map(e=>e.name).sort();for(const n of xs.slice(0,Math.max(0,xs.length-6)))await DESK.shell.trashItem(dir+'/'+n).catch(()=>{})}catch(e){}}
 async function doBackup(auto){
- try{if(!auto)busy(true,'正在打包备份…');const blob=await buildBackup(auto?null:(i,n)=>busy(true,`正在打包备份 · ${i} / ${n}`));busy(false);
+ try{if(!auto)busy(true,'正在打包备份…');const blob=await buildBackup(auto?null:(i,n,w)=>busy(true,`正在${w||'打包'}备份 · ${i} / ${n}`));busy(false);
   const d=new Date(),name=`青灯备份-${dkey(d)}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.zip`;
   const mark=()=>{try{localStorage.setItem('shijuan.lastBackup',Date.now())}catch(e){}bkLine()};
   if(DESK?.fs&&await libReady(!auto)){const dir=LIB+'/备份';await DESK.fs.mkdir(dir,{recursive:true});await DESK.fs.writeFile(dir+'/'+name,new Uint8Array(await blob.arrayBuffer()));mark();pruneBackups(dir);
@@ -2025,6 +2040,19 @@ async function doBackup(auto){
   if(window.claude){toast('这里存不了文件，请在电脑上的青灯里备份');return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);mark();toast('备份已存进下载文件夹')}
  catch(e){busy(false);if(e?.code==='declined')return;if(!auto)toast(e?.code==='host_unavailable'?'这个 App 里存不了文件，请在浏览器或电脑上备份':'备份没有完成：'+(e?.message||e?.code||''))}}
+async function zipIndex(f){const tl=Math.min(f.size,65557);if(tl<22)return null;const t=new Uint8Array(await f.slice(f.size-tl).arrayBuffer());let p=-1;
+ for(let i=t.length-22;i>=0;i--)if(t[i]===0x50&&t[i+1]===0x4b&&t[i+2]===5&&t[i+3]===6){p=i;break}if(p<0)return null;
+ const v=new DataView(t.buffer,p),n=v.getUint16(10,true),cs=v.getUint32(12,true),co=v.getUint32(16,true);if(co===0xFFFFFFFF||co+cs>f.size)return null;
+ const c=new DataView(await f.slice(co,co+cs).arrayBuffer()),u8=new Uint8Array(c.buffer),dec=new TextDecoder(),m=new Map();let q=0;
+ for(let i=0;i<n;i++){if(q+46>c.byteLength||c.getUint32(q,true)!==0x02014b50)return null;const nl=c.getUint16(q+28,true);
+  m.set(dec.decode(u8.subarray(q+46,q+46+nl)),{meth:c.getUint16(q+10,true),csz:c.getUint32(q+20,true),lo:c.getUint32(q+42,true)});q+=46+nl+c.getUint16(q+30,true)+c.getUint16(q+32,true)}
+ return m}
+async function zipGet(f,e){const h=new DataView(await f.slice(e.lo,e.lo+30).arrayBuffer());if(h.getUint32(0,true)!==0x04034b50)throw new Error('备份文件损坏');
+ const st=e.lo+30+h.getUint16(26,true)+h.getUint16(28,true),raw=f.slice(st,st+e.csz);if(e.meth===0)return raw;
+ if(e.meth===8&&typeof DecompressionStream!=='undefined')return await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();throw new Error('这份备份的压缩方式读不了')}
+/* 返回一个和 JSZip 用法相同的小壳子，restoreBackup 不必区分 */
+async function zipBackup(f){if(!/\.zip$/i.test(f.name||''))return null;let m=null;try{m=await zipIndex(f)}catch(e){m=null}if(!m||!m.has('shijuan.json'))return null;
+ return {file:n=>{const e=m.get(n);return e?{async:t=>zipGet(f,e).then(b=>t==='string'?b.text():t==='arraybuffer'?b.arrayBuffer():b)}:null}}}
 async function isBackup(buf){const u=new Uint8Array(buf,0,Math.min(4,buf.byteLength));if(u[0]!==0x50||u[1]!==0x4b)return false;{const tail=new TextDecoder('latin1').decode(new Uint8Array(buf,Math.max(0,buf.byteLength-65536)));if(!tail.includes('shijuan.json'))return false}await loadZip();const z=await JSZip.loadAsync(buf);return z.file('shijuan.json')?z:false}
 async function restoreBackup(z){let man;try{man=JSON.parse(await z.file('shijuan.json').async('string'))}catch(e){toast('备份文件读不出来');return}
  if(man.app!=='shijuan'||!Array.isArray(man.books)){toast('这不是青灯的备份');return}
