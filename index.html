@@ -903,7 +903,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
 
 <script>
 let SAFE=false;try{const n=+(localStorage.getItem('shijuan.bootFail')||0);SAFE=n>=2;localStorage.setItem('shijuan.bootFail',String(n+1));setTimeout(()=>{try{localStorage.setItem('shijuan.bootFail','0')}catch(e){}},12000)}catch(e){}
-const BUILD='12-11 21:20';
+const BUILD='12-14 09:16';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_NATIVE?'青灯 App':window.SHIJUAN_STANDALONE?'青灯独立版':window.claude?'青灯 · Claude 版':'青灯网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
@@ -958,6 +958,8 @@ const delBook=async id=>{await op('meta','readwrite',s=>s.delete(id));await op('
 /* ---------- 小工具 ---------- */
 let tt;
 function toast(m,act,fn){const t=$('#toast');t.textContent='';const s=document.createElement('span');s.textContent=m;t.append(s);if(act){const b=document.createElement('button');b.textContent=act;b.onclick=()=>{t.classList.remove('on','act');fn()};t.append(b)}t.classList.add('on');t.classList.toggle('act',!!act);clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on','act'),act?9000:2600)}
+/* 离线版：后台取好了新版本（由 sw.js 通知） */
+addEventListener('shijuan-update',()=>toast('新版本已备好','刷新',()=>{try{localStorage.removeItem('shijuan.bootFail')}catch(e){}location.reload()}));
 function ask(msg){return new Promise(res=>{$('#dlgMsg').textContent=msg;$('#dlg').classList.add('on');$('#scrim').classList.add('on');const done=v=>{$('#dlg').classList.remove('on');$('#scrim').classList.remove('on');$('#dlgYes').onclick=$('#dlgNo').onclick=null;res(v)};$('#dlgYes').onclick=()=>done(true);$('#dlgNo').onclick=()=>done(false)})}
 const busy=(on,t)=>{$('#busy').classList.toggle('on',on);$('#busyT').textContent=t||'正在装帧…'};
 const hash=s=>{let h=2166136261;for(const c of s){h^=c.codePointAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
@@ -2827,6 +2829,10 @@ window.shijuanInbox=async urls=>{try{const fs=[];for(const u of urls){const r=aw
 })();
 }
 </script>
-<script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!/claude/.test(location.host))navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+<script>(()=>{if(!('serviceWorker' in navigator)||!/^https?:$/.test(location.protocol)||/claude/.test(location.host))return;
+const sw=navigator.serviceWorker;let had=!!sw.controller;
+sw.addEventListener('controllerchange',()=>{if(had)dispatchEvent(new Event('shijuan-update'));had=true});
+sw.register('sw.js',{updateViaCache:'none'}).then(r=>{addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})});
+ setTimeout(()=>{sw.ready.then(x=>x.active&&x.active.postMessage('warm')).catch(()=>{})},8000)}).catch(()=>{})})()</script>
 </body>
 </html>
