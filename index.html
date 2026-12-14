@@ -799,6 +799,11 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
 .pr3 div{padding-top:12px}
 .pr3 b{display:block;font-size:30px;font-weight:500}
 .pr3 span{font-size:11px;color:var(--mute);letter-spacing:.2em}
+.bktip{display:flex;align-items:center;gap:4px;margin:0 0 10px;padding:0 0 0 12px;background:linear-gradient(#b8352a,#b8352a) 0 50%/2px 16px no-repeat;font-size:13px;letter-spacing:.04em;color:var(--mute)}
+.bktip[hidden]{display:none}
+.bktip span{flex:1;min-width:0;line-height:1.5}
+.bktip button{flex:none;min-height:44px;padding:0 9px;font-size:13px;letter-spacing:.1em;color:var(--mute)}
+.bktip .go{color:var(--ink);font-weight:600}
 .cats{touch-action:pan-x pan-y!important;overscroll-behavior-x:contain}
 .gjp.toc .gjs{touch-action:pan-x pan-y;overscroll-behavior-x:contain}
 .cats .sep{flex:none;width:1px;height:16px;background:var(--line);align-self:center;margin:0 4px}
@@ -816,6 +821,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
   <button data-pg="lib" aria-label="书架"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="4" height="16" rx=".6"/><rect x="8.5" y="6" width="4" height="14" rx=".6"/><path d="M14.2 7.4l3.6-1 3.4 12.9-3.6 1z"/><path d="M2.5 20.5h19"/></svg><span>书架</span></button>
   <button data-pg="rec" aria-label="记录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><circle cx="12" cy="14.5" r="1.6" fill="currentColor" stroke="none"/></svg><span>记录</span></button>
  </nav>
+ <div class="wrap"><div class="bktip" id="bkTip" role="status" hidden></div></div>
  <div class="wrap"><section class="hero" id="cont"></section><section class="strip" id="strip" aria-label="今日读书"></section><section class="recent" id="recent"></section><section id="gjNow"></section></div>
  <main class="wrap">
   <div class="sh"><h2>书架<small class="num" id="stat"></small></h2><div class="shr"><input class="find" id="find" type="search" placeholder="寻书名或作者" aria-label="寻书"><button class="ic sortb" id="bSort" hidden></button><span class="lays" id="lays" hidden><button data-lay="group"></button><button data-lay="grid"></button><button data-lay="list"></button></span><button class="smb" id="bShelfMenu" aria-haspopup="true">排列</button></div></div>
@@ -903,7 +909,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
 
 <script>
 let SAFE=false;try{const n=+(localStorage.getItem('shijuan.bootFail')||0);SAFE=n>=2;localStorage.setItem('shijuan.bootFail',String(n+1));setTimeout(()=>{try{localStorage.setItem('shijuan.bootFail','0')}catch(e){}},12000)}catch(e){}
-const BUILD='12-14 09:30';
+const BUILD='12-14 14:14';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_NATIVE?'青灯 App':window.SHIJUAN_STANDALONE?'青灯独立版':window.claude?'青灯 · Claude 版':'青灯网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
@@ -1496,6 +1502,7 @@ async function renderShelf(){
  let gone=false;try{gone=localStorage.getItem('shijuan.nosample')==='1'}catch(e){}
  if(!gone&&!ms.some(m=>m.id==='sample')){const m={id:'sample',key:'sample',type:'sample',title:SAMPLE.title,author:SAMPLE.author,added:0,last:0,pos:{ch:0,frac:0},posT:0,bms:[],secs:0,nch:SAMPLE.chapters.length,cover:null};const r=SY.remote.get('sample');if(r)merge(m,r,false);await putMeta(m);ms.push(m)}
  ms.sort((a,b)=>(b.last||0)-(a.last||0)||(b.added||0)-(a.added||0));
+ setTimeout(()=>bkTip(ms).catch(reportErr),0);
  const keys=new Set(ms.map(m=>m.key));
  ghosts=[...SY.remote.values()].filter(r=>r&&r.key&&!keys.has(r.key)&&!(r.key==='sample'&&gone)).map(r=>({id:'g:'+r.key,key:r.key,title:String(r.title||'无题'),author:String(r.author||''),type:String(r.kind||''),pos:r.pos||{ch:0,frac:0},nch:+r.nch||0,last:+r.posT||0,chTitle:String(r.chTitle||''),asset:r.asset&&r.asset.id?{id:String(r.asset.id),b64:!!r.asset.b64}:null,tags:Array.isArray(r.tags)?r.tags.map(String):[],doneAt:+r.doneAt||0,doneT:+r.doneT||0,ghost:true}));
  const isPriv=m=>(m.tags||[]).includes('私密');PRIVN=[...ms,...ghosts].filter(isPriv).length;if(!PRIV){ms=ms.filter(m=>!isPriv(m));ghosts=ghosts.filter(m=>!isPriv(m))}
@@ -2602,6 +2609,21 @@ const lastBk=()=>{try{return +localStorage.getItem('shijuan.lastBackup')||0}catc
 const STO={persist:null};
 async function stoLine(){const el=$('#stoLine');if(!el)return;try{let fileV='';try{fileV=localStorage.getItem('shijuan.fileV')}catch(e){}if(fileV!=='2')return;const all=await op('files','readonly',s=>s.getAll())||[];const mb=all.reduce((a,r)=>a+(r.blob?r.blob.size:r.buf?r.buf.byteLength:0),0)/1048576;
  el.textContent=`书库占用 ${mb>=1024?(mb/1024).toFixed(1)+' GB':Math.max(1,Math.round(mb))+' MB'}`+(STO.persist?' · 已设为长期保存，空间紧张时系统不会清掉':STO.persist===false?' · 系统暂未同意长期保存，记得常备份':'')}catch(x){}}
+/* 备份提醒：有书没备份（攒到 3 本，或放了一天以上），或两周没备份而期间又读过书，首页顶上出一行小字。
+   「过几天」收起三天。桌面应用自己每周备份，存不了文件的地方提醒也没用，都不出 */
+let BKMS=[],bkOK=null;
+async function bkCan(){if(!window.claude)return true;if(!window.claude.use)return false;const d=await claude.use('desktop').catch(()=>null);if(d?.fs)return false;return !!await claude.use('downloads').catch(()=>null)}
+function bkDue(ms,t,now){const DAY=86400000,real=ms.filter(m=>m.type!=='sample');if(!real.length)return'';
+ const nw=real.filter(m=>(m.added||0)>t);
+ if(nw.length>=3||nw.some(m=>now-(m.added||0)>DAY))return t?`有 ${nw.length} 本新书还没备份`:`${nw.length} 本书还没备份过`;
+ const d=Math.floor((now-t)/DAY);return t&&d>=14&&real.some(m=>(m.last||0)>t)?`${d} 天没备份了`:''}
+async function bkTip(ms){if(ms)BKMS=ms.map(m=>({type:m.type,added:m.added,last:m.last}));const el=$('#bkTip');if(!el)return;
+ if(bkOK===null)bkOK=bkCan().catch(()=>false);if(!await bkOK){el.hidden=true;return}
+ let z=0;try{z=+localStorage.getItem('shijuan.bkSnooze')||0}catch(e){}
+ const now=Date.now(),t=now<z?'':bkDue(BKMS,lastBk(),now);el.hidden=!t;
+ el.innerHTML=t?`<span>${t}</span><button class="go" data-bk="go">备份</button><button data-bk="later">过几天</button>`:''}
+$('#bkTip').addEventListener('click',e=>{const b=e.target.closest('[data-bk]');if(!b)return;if(b.dataset.bk==='go'){doBackup(false);return}
+ try{localStorage.setItem('shijuan.bkSnooze',Date.now()+3*86400000)}catch(e2){}$('#bkTip').hidden=true});
 function bkLine(){const el=$('#bkLine');if(!el)return;const t=lastBk();
  el.innerHTML=`数据握在自己手里：<button class="ic" id="bBackup" style="text-decoration:underline">备份全部</button> · <button class="ic" id="bRestore" style="text-decoration:underline">从备份恢复</button> · <button class="ic" id="bDup" style="text-decoration:underline">查重</button>${STANDALONE?` · <button class="ic" id="bCk" style="text-decoration:underline">${SAMP?.mine?'已连 Claude（断开）':'连接 Claude'}</button>`:''}${t?` · 上次备份 ${esc(new Date(t).toLocaleDateString('zh-CN'))}`:' · 还没备份过'}${DESK?.fs?'（桌面应用每周自动备份到「拾卷书库/备份」）':''}`}
 /* 备份与恢复都不把整个书库读进内存：打包时把各本书的 Blob 直接拼成 zip（只存不压），
@@ -2618,11 +2640,13 @@ async function zipBlob(ents,onp){const enc=new TextEncoder(),parts=[],cd=[];let 
   cd.push(c.buffer,nm);off+=30+nm.length+sz;onp&&onp(i+1,ents.length)}
  const cs=cd.reduce((a,x)=>a+x.byteLength,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,ents.length,true);e.setUint16(10,ents.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
  return new Blob([...parts,...cd,e.buffer],{type:'application/zip'})}
-async function buildBackup(onp){const ms=await allMeta(),ents=[];
+/* 书的文件偶尔会坏掉或丢失（浏览器存储出错）。坏的记进 bad，跳过它，别让一本书拖垮整份备份 */
+const canRead=async b=>{try{await b.slice(0,1).arrayBuffer();await b.slice(-1).arrayBuffer();return true}catch(e){return false}};
+async function buildBackup(onp,bad=[]){const ms=await allMeta(),ents=[];
  const man={app:'shijuan',v:1,at:Date.now(),dev:DEV,books:[],vocab:VOC,days:DAYS,daybk:DAYBK,cats:CATS,catsT,settings:S};
  for(let i=0;i<ms.length;i++){const m=ms[i];onp&&onp(i+1,ms.length,'整理');const {cover,...e}=m;
   if(cover&&cover.buf){const ext=/png/.test(cover.type||'')?'png':/gif/.test(cover.type||'')?'gif':/webp/.test(cover.type||'')?'webp':'jpg';e.coverFile=`covers/${m.id}.${ext}`;e.coverType=cover.type||'';ents.push({name:e.coverFile,data:cover.buf})}
-  if(m.type!=='sample'){const b=fileBlob(await getFile(m.id));if(b){e.file=`books/${safeName(m.title)}-${m.id}.${EXT[m.type]||'bin'}`;ents.push({name:e.file,data:b})}}
+  if(m.type!=='sample'){const b=fileBlob(await getFile(m.id));if(!b||!await canRead(b))bad.push(m);else{e.file=`books/${safeName(m.title)}-${m.id}.${EXT[m.type]||'bin'}`;ents.push({name:e.file,data:b})}}
   man.books.push(e)}
  ents.push({name:'shijuan.json',data:JSON.stringify(man)},{name:'读我.txt',data:README_TXT});
  return zipBlob(ents,onp&&((i,n)=>onp(i,n,'打包')))}
@@ -2633,22 +2657,25 @@ async function doBackup(auto){
  try{const nb=(await allMeta()).filter(m=>m.type!=='sample').length;let ln=0;try{ln=+localStorage.getItem('shijuan.lastBackupN')||0}catch(e){}
   if(!auto&&!nb){toast('书架上还没有书，先不备份，免得把以前的好备份换掉');return}
   if(!auto&&nb<ln&&!await ask(`现在书架上有 ${nb} 本书，上次备份时有 ${ln} 本。如果存的时候替换旧备份，少掉的书就找不回来了。还要备份吗？`))return;
-  if(!auto)busy(true,'正在打包备份…');const blob=await buildBackup(auto?null:(i,n,w)=>busy(true,`正在${w||'打包'}备份 · ${i} / ${n}`));busy(false);
+  if(!auto)busy(true,'正在打包备份…');const bad=[],blob=await buildBackup(auto?null:(i,n,w)=>busy(true,`正在${w||'打包'}备份 · ${i} / ${n}`),bad);busy(false);
+  /* 不全的备份换个文件名，免得替换掉旧的好备份；也不算备份过，提醒照旧 */
+  const BKN=bad.length?'青灯备份-不全.zip':BK;
+  if(!auto&&bad.length&&!await ask(`有 ${bad.length} 本书的文件读不出来了：${bad.slice(0,3).map(m=>`《${m.title}》`).join('')}${bad.length>3?'等':''}。旧备份请留着，里面可能还有。要把其余 ${nb-bad.length} 本另存一份「青灯备份-不全」吗？`))return;
   const d=new Date(),name=`青灯备份-${dkey(d)}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.zip`;
-  const mark=()=>{try{localStorage.setItem('shijuan.lastBackup',Date.now());localStorage.setItem('shijuan.lastBackupN',nb)}catch(e){}bkLine()};
+  const mark=()=>{if(bad.length)return;try{localStorage.setItem('shijuan.lastBackup',Date.now());localStorage.setItem('shijuan.lastBackupN',nb);localStorage.removeItem('shijuan.bkSnooze')}catch(e){}bkLine();bkTip()};
   if(DESK?.fs&&await libReady(!auto)){const dir=LIB+'/备份';await DESK.fs.mkdir(dir,{recursive:true});await DESK.fs.writeFile(dir+'/'+name,new Uint8Array(await blob.arrayBuffer()));mark();pruneBackups(dir);
    if(!auto)toast('已备份到「拾卷书库/备份」','打开文件夹',()=>DESK.shell.openPath(dir).catch(()=>{}));return}
   if(auto)return;
   const dl=window.claude?.use?await claude.use('downloads').catch(()=>null):null;
-  if(dl){await dl.save({filename:BK,data:blob});mark();toast('备份已保存');return}
+  if(dl){await dl.save({filename:BKN,data:blob});mark();toast('备份已保存');return}
   if(window.claude){toast('这里存不了文件，请在电脑上的青灯里备份');return}
   /* 手机上走系统分享：选「存储到“文件”」，同一文件夹里已有同名备份时系统会问是否替换。分享要紧跟一次点按，所以先请按一下 */
-  const f=new File([blob],BK,{type:'application/zip'});
+  const f=new File([blob],BKN,{type:'application/zip'});
   if(!window.SHIJUAN_NATIVE&&matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){
-   if(!await ask(`备份好了，共 ${nb} 本书，${Math.max(.1,blob.size/1048576).toFixed(1)} MB。点「确定」，选「保存到“文件”」（有的系统叫「存储到“文件”」），存在上次的文件夹里，再点「替换」，旧的就没了。`))return;
+   if(!await ask(`备份好了，共 ${nb-bad.length} 本书，${Math.max(.1,blob.size/1048576).toFixed(1)} MB。点「确定」，选「保存到“文件”」（有的系统叫「存储到“文件”」），${bad.length?'存好就行，旧备份别删。':'存在上次的文件夹里，再点「替换」，旧的就没了。'}`))return;
    try{await navigator.share({files:[f]})}catch(e){if(e?.name==='AbortError')return;throw e}
    mark();toast('备份已存好');return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=BK;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000);mark();toast('备份已存进下载文件夹')}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=BKN;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000);mark();toast('备份已存进下载文件夹')}
  catch(e){busy(false);if(e?.code==='declined')return;if(!auto)toast(e?.code==='host_unavailable'?'这个 App 里存不了文件，请在浏览器或电脑上备份':'备份没有完成：'+(e?.message||e?.code||''))}}
 async function zipIndex(f){const tl=Math.min(f.size,65557);if(tl<22)return null;const t=new Uint8Array(await f.slice(f.size-tl).arrayBuffer());let p=-1;
  for(let i=t.length-22;i>=0;i--)if(t[i]===0x50&&t[i+1]===0x4b&&t[i+2]===5&&t[i+3]===6){p=i;break}if(p<0)return null;
@@ -2690,6 +2717,9 @@ async function restoreBackup(z){let man;try{man=JSON.parse(await z.file('shijuan
  if(man.days&&typeof man.days==='object'){for(const [k,v] of Object.entries(man.days))DAYS[k]=Math.max(DAYS[k]||0,+v||0);try{localStorage.setItem('shijuan.days',JSON.stringify(DAYS))}catch(e){}pushSide('_stats')}
  if(man.daybk&&typeof man.daybk==='object'){for(const [d,o] of Object.entries(man.daybk)){if(!/^\d{4}-\d\d-\d\d$/.test(d)||!o||typeof o!=='object')continue;const t=DAYBK[d]=DAYBK[d]||{};for(const [b,n] of Object.entries(o))t[b]=Math.max(t[b]||0,+n||0)}try{localStorage.setItem('shijuan.daybk',JSON.stringify(DAYBK))}catch(e){}}
  if(Array.isArray(man.cats)){for(const c of man.cats)if(!CATS.includes(c))CATS.push(c);saveCats()}
+ /* 架上的书都在这份备份里，就算备份过了，免得刚恢复完又催 */
+ try{const has=new Set(man.books.flatMap(b=>b.file?[b.id,b.key]:[]).filter(Boolean)),now=(await allMeta()).filter(m=>m.type!=='sample');
+  if(+man.at>lastBk()&&+man.at<=Date.now()&&now.length&&now.every(m=>has.has(m.id)||has.has(m.key))){localStorage.setItem('shijuan.lastBackup',+man.at);localStorage.setItem('shijuan.lastBackupN',now.length);bkLine()}}catch(e){}
  busy(false);let st=false;if(man.settings)try{st=await restoreSet(man.settings)}catch(e){reportErr(e)}
  toast(`已恢复：新增 ${nb} 本，合并 ${nm} 本${st?'，阅读设置也已换回':''}`);renderShelf();uploadAll()}
 /* ---------- 查重：同一本书收了几份（不同格式、不同版本的文件），挑一份留下 ---------- */
