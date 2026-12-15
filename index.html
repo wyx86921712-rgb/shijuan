@@ -929,7 +929,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
 
 <script>
 let SAFE=false;try{const n=+(localStorage.getItem('shijuan.bootFail')||0);SAFE=n>=2;localStorage.setItem('shijuan.bootFail',String(n+1));setTimeout(()=>{try{localStorage.setItem('shijuan.bootFail','0')}catch(e){}},12000)}catch(e){}
-const BUILD='12-15 10:12';
+const BUILD='12-15 10:24';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_NATIVE?'青灯 App':window.SHIJUAN_STANDALONE?'青灯独立版':window.claude?'青灯 · Claude 版':'青灯网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
@@ -2484,7 +2484,7 @@ async function netGet(url,auth){if(!/^https?:\/\//i.test(url))throw new Error('�
  if(LGNAT()){const hd={};if(auth&&auth.user)hd.Authorization='Basic '+btoa(unescape(encodeURIComponent(auth.user+':'+(auth.pass||''))));return (await netReq({url,headers:hd})).u8}
  if(!STANDALONE)throw new Error('这里不能联网');
  const h={};if(auth&&auth.user)h.Authorization='Basic '+btoa(unescape(encodeURIComponent(auth.user+':'+(auth.pass||''))));
- let r;try{r=await fetch(url,{headers:h,redirect:'follow'})}catch(e){const er=new Error('连不上：这个书源不允许网页直接访问，或响应太慢');er.cors=true;throw er}
+ let r;try{r=await fetch(url,{headers:h,redirect:'follow'})}catch(e){if(pxOn())return (await netReq({url,headers:h})).u8;const er=new Error('连不上：这个书源不允许网页直接访问，或响应太慢');er.cors=true;throw er}
  if(!r.ok)throw new Error(`书源返回 ${r.status}`);return new Uint8Array(await r.arrayBuffer())}
 const netText=async(u,a)=>decode(ab(await netGet(u,a)));
 const netJson=async(u,a)=>JSON.parse(await netText(u,a));
@@ -2661,7 +2661,12 @@ async function urlBook(btn){const urls=$('#fUrls').value.split(/\s+/).map(x=>x.t
    支持的规则：默认写法（class.xx@tag.a@href）、@css:、JSONPath（$.）、XPath（//）、## 正则替换、&& || %% 组合、{{}} 模板。
    规则里要运行 JavaScript 的书源不支持（不在青灯里跑别人写的脚本），导入时会标出来 */
 const LGNAT=()=>window.SHIJUAN_NATIVE&&window.webkit?.messageHandlers?.shijuan;
-const lgCan=()=>!!(LGNAT()||DESK?.childProcess);
+/* 网页版的转发服务（用户自己在 Cloudflare 上建的 Worker）：地址和口令只存在这台设备上 */
+const PX_CODE="// 青灯转发服务（Cloudflare Worker）\n// 网页版青灯不能直接读小说网站，由这里代取。只认带对口令的请求，别人拿到地址也用不了。\n// 口令放在 Worker 的设置里：变量名 TOKEN，类型选「密钥」（Secret）。\nexport default {\n  async fetch(req, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': '*',\n      'Access-Control-Allow-Headers': '*',\n      'Access-Control-Allow-Methods': 'POST, OPTIONS',\n      'Access-Control-Expose-Headers': 'X-Final-Url, X-Status, Content-Type',\n    };\n    const say = (t, status = 200) => new Response(t, { status, headers: { ...cors, 'Content-Type': 'text/plain; charset=utf-8' } });\n    if (req.method === 'OPTIONS') return new Response(null, { headers: cors });\n    if (req.method !== 'POST') return say('青灯转发服务在运行');\n    if (!env.TOKEN) return say('还没设口令：在 Worker 的设置里加一个名为 TOKEN 的密钥', 500);\n    if (req.headers.get('X-Token') !== env.TOKEN) return say('口令不对', 403);\n    let o;\n    try { o = await req.json(); } catch (e) { return say('请求格式不对', 400); }\n    let u;\n    try { u = new URL(o.url); } catch (e) { return say('网址不对', 400); }\n    if (u.protocol !== 'http:' && u.protocol !== 'https:') return say('只转发 http(s) 网址', 400);\n    const h = new Headers();\n    for (const [k, v] of Object.entries(o.headers || {})) {\n      if (!/^(host|content-length|x-token|cf-.*)$/i.test(k)) h.set(k, String(v));\n    }\n    if (!h.has('User-Agent')) h.set('User-Agent', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1');\n    const body = o.body ? Uint8Array.from(atob(o.body), c => c.charCodeAt(0)) : undefined;\n    let r;\n    try {\n      r = await fetch(u.toString(), { method: o.method || 'GET', headers: h, body, redirect: 'follow' });\n    } catch (e) {\n      return say('取不到：' + e.message, 502);\n    }\n    const out = new Headers(cors);\n    out.set('X-Final-Url', r.url || u.toString());\n    out.set('X-Status', String(r.status));\n    out.set('Content-Type', r.headers.get('Content-Type') || 'application/octet-stream');\n    return new Response(r.body, { status: 200, headers: out });\n  },\n};\n";
+const pxGet=()=>{try{return JSON.parse(localStorage.getItem('shijuan.proxy')||'{}')||{}}catch(e){return{}}};
+const pxSet=o=>{try{localStorage.setItem('shijuan.proxy',JSON.stringify(o))}catch(e){}};
+const pxOn=()=>{const p=pxGet();return !!(STANDALONE&&p.url&&p.token&&p.on!==false)};
+const lgCan=()=>!!(LGNAT()||DESK?.childProcess||pxOn());
 /* 联网，带方法、请求头、请求体；返回字节和最终网址 */
 async function netReq(o){const url=o.url;if(!/^https?:\/\//i.test(url))throw new Error('只支持 http(s) 网址');
  const NAT=LGNAT(),hd=o.headers||{};
@@ -2674,7 +2679,11 @@ async function netReq(o){const url=o.url;if(!/^https?:\/\//i.test(url))throw new
   const args=['-sSL','--fail','--max-time','40','--compressed','-A','Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15','-o',tmp];
   if(o.method&&o.method!=='GET')args.push('-X',o.method);for(const [k,v] of Object.entries(hd))args.push('-H',`${k}: ${v}`);if(o.body!=null)args.push('--data-binary',o.body);args.push(url);
   try{await curl(args);return{u8:await DESK.fs.readFile(tmp),url,ct:''}}finally{DESK.fs.rm(tmp,{force:true}).catch(()=>{})}}
- let r;try{r=await fetch(url,{method:o.method||'GET',headers:hd,body:o.body,redirect:'follow'})}catch(e){const er=new Error('连不上：网页版不能访问这个网站，请在青灯 App 里用');er.cors=true;throw er}
+ if(pxOn()){const P=pxGet(),b64=o.body!=null?btoa(String.fromCharCode(...new TextEncoder().encode(o.body))):undefined;let r;
+  try{r=await fetch(P.url,{method:'POST',headers:{'Content-Type':'application/json','X-Token':P.token},body:JSON.stringify({url,method:o.method||'GET',headers:hd,body:b64})})}catch(e){throw new Error('连不上转发服务，看看地址对不对')}
+  if(r.status===403)throw new Error('转发服务的口令不对');if(!r.ok)throw new Error('转发服务：'+(await r.text().catch(()=>'')).slice(0,60));
+  const st=+r.headers.get('X-Status')||200;if(st>=400)throw new Error(`网站返回 ${st}`);return{u8:new Uint8Array(await r.arrayBuffer()),url:r.headers.get('X-Final-Url')||url,ct:r.headers.get('Content-Type')||''}}
+ let r;try{r=await fetch(url,{method:o.method||'GET',headers:hd,body:o.body,redirect:'follow'})}catch(e){const er=new Error('连不上：网页版不能直接访问这个网站。可以在「书源」里设好转发服务，或在青灯 App 里用');er.cors=true;throw er}
  if(!r.ok)throw new Error(`网站返回 ${r.status}`);return{u8:new Uint8Array(await r.arrayBuffer()),url:r.url||url,ct:r.headers.get('content-type')||''}}
 /* 按网页声明的编码解码；没声明的先试 UTF-8，不对再按 GBK */
 function lgDecode(u8,ct,cs){let c=cs||(ct.match(/charset=["']?([\w-]+)/i)||[])[1];
@@ -2883,7 +2892,7 @@ function renderNovel(enter){const el=$('#novel');if(!el)return;if(!LG){lgLoad().
  const res=NV.items.map((it,i)=>`<div class="nvr"><div class="book"><b>${esc(it.title)}</b><small>${esc([it.author,it.info].filter(Boolean).join(' · '))}</small></div><button class="btn ghost" data-nvg="${i}">${it.got?'打开':'收入'}</button></div>`).join('');
  const row=m=>{const ch=Math.min((m.pos?.ch||0)+1,m.nch||1),nw=m.lg.newN||0;return`<div class="nvr"><button class="book" data-open="${esc(m.id)}" aria-label="打开《${esc(m.title)}》"><b>${esc(m.title)}</b><small>${esc(m.author||'佚名')} · ${m.last?`读到第 ${ch} 章 / 共 ${m.nch} 章`:`未读 · 共 ${m.nch} 章`}${m.lg.fail?.length?` · ${m.lg.fail.length} 章没取到`:''}</small></button>${nw>0?`<span class="nw">新 ${nw} 章</span>`:''}${can?`<button class="ic" data-nvup="${esc(m.id)}">更新</button>`:''}<button class="ic" data-menu="${esc(m.id)}" aria-label="管理《${esc(m.title)}》">⋯</button></div>`};
  el.innerHTML=`<div class="nvtop"><h2 class="nvh">小说</h2><button class="ic" data-nvsrc>书源 ${src} 个 ›</button></div>`+
-  (!can?`<p class="hint2">网页版连不上小说网站，搜小说和更新章节请在<b>青灯 App</b> 里用。已经收下的小说在这里照常读。</p>`
+  (!can?`<p class="hint2">网页版连不上小说网站。在<button class="ic" data-nvsrc style="text-decoration:underline;min-height:0;padding:0">书源</button>里设好转发服务就能用，或在<b>青灯 App</b> 里用。已经收下的小说在这里照常读。</p>`
    :!src?`<p class="hint2">还没有能用的书源。把「阅读」App 的书源文件导入进来，就能在这里搜小说。</p><button class="btn ghost" data-nvsrc>导入书源</button>`
    :`<form class="fform" id="nvForm"><input id="nvq" type="search" placeholder="搜小说：书名或作者" value="${esc(NV.q)}" enterkeyhint="search"><button class="btn">搜</button></form>`+
     (NV.state==='wait'?`<p class="hint2">${esc(NV.prog||'正在搜…')}</p>`:NV.state==='done'&&!NV.items.length?`<p class="hint2">没搜到「${esc(NV.q)}」。换个写法，或者在书源里多开几个。</p>`:'')+res+(NV.items.length?`<p class="hint2" style="text-align:right"><button class="ic" data-nvclr>收起结果</button></p>`:''))+
@@ -2939,17 +2948,25 @@ function renderFind(){const b=$('#fBody');document.querySelectorAll('.ftabs butt
  else{b.innerHTML=`<p class="fgroup" style="margin-top:0">公版书库</p><div class="fsrc"><button data-s="ws" aria-pressed="${!!SRC.ws}">维基文库 · 中文古籍与公版作品，整部装订</button><button data-s="ia" aria-pressed="${!!SRC.ia}">互联网档案馆 · 公开可下载的老书</button><button data-s="gut" aria-pressed="${!!SRC.gut}">古登堡计划 · 西方公版经典</button></div>
   <p class="fgroup">我的书源（OPDS）</p>${SRC.opds.length?SRC.opds.map((x,i)=>`<div class="fr"><div><b>${esc(x.name)}</b><small>${esc(x.url)}${x.user?' · 已存账号':''}</small></div><div><button class="ic" data-ot="${i}">${x.on===false?'启用':'停用'}</button><button class="ic" data-od="${i}" style="color:var(--accent)">删除</button></div></div>`).join(''):'<p class="hint2">还没有。Calibre-web、Kavita、Komga、COPS 等自建书库都有 OPDS 地址。</p>'}
   <form id="fAdd"><input class="fin" id="faName" placeholder="名称，如 我的 Calibre" required><input class="fin" id="faUrl" placeholder="OPDS 地址，如 https://books.example.com/opds" required><input class="fin" id="faUser" placeholder="用户名（可不填）" autocomplete="off"><input class="fin" id="faPass" type="password" placeholder="密码（可不填，只存在这台设备上）" autocomplete="new-password"><button class="btn">添加书源</button></form>
-  ${lgPanel()}
+  ${pxPanel()}${lgPanel()}
   <p class="fgroup">导入与导出</p><div class="acts"><label class="btn ghost" for="fLgFile">导入书源文件</label><input id="fLgFile" type="file" accept=".json,.txt,application/json,text/plain" hidden><button class="btn ghost" id="fImp">导入粘贴的</button><button class="btn ghost" id="fExp">导出 OPDS 书源</button></div>
   <textarea id="fImpText" placeholder="把书源 JSON 或书源网址粘贴到这里，再点「导入粘贴的」。「阅读」App 的书源也认得" style="min-height:90px;margin-top:10px"></textarea>
   <p class="hint2">书源格式：<code>{"sources":[{"name":"名称","url":"OPDS 地址"}]}</code>。导出不含密码。${STANDALONE?'<br>独立版是直接用网页联网的：自建书库需要允许跨站访问（CORS），否则会提示“这个书源不允许网页直接访问”。':''}</p>`}}
+function pxPanel(){if(!STANDALONE||LGNAT()||DESK?.childProcess)return'';const P=pxGet();
+ return`<p class="fgroup">网页版转发服务 · ${pxOn()?'已开':'未设'}</p><p class="hint2">网页版不能直接读小说网站。在 Cloudflare 上建一个只属于你的转发服务（免费），网页版就能用阅读书源了。地址和口令只存在这台设备上。</p>
+  <div class="acts"><button class="btn ghost" id="pxCode">复制转发代码</button><button class="btn ghost" id="pxTok">${P.token?'复制口令':'生成口令'}</button></div>
+  <form id="pxForm" style="margin-top:8px"><input class="fin" id="pxUrl" placeholder="转发服务地址，如 https://qingdeng.你的名字.workers.dev" value="${esc(P.url||'')}" autocomplete="off" inputmode="url"><div class="acts"><button class="btn">保存并测试</button>${P.url?`<button class="ic" type="button" id="pxOff">${P.on===false?'启用':'停用'}</button>`:''}</div></form><p class="hint2" id="pxSt"></p>`}
+async function pxTest(){const st=$('#pxSt');if(st)st.textContent='正在测试…';
+ try{const r=await netReq({url:'https://example.com/'});const t=lgDecode(r.u8,r.ct);if(!/Example Domain/i.test(t))throw new Error('取回的内容不对');if(st)st.textContent='通了：网页版现在可以用阅读书源。';toast('转发服务通了')}
+ catch(e){if(st)st.textContent='没通：'+(e.message||e)}}
+const pxCopy=async(t,m)=>{try{await navigator.clipboard.writeText(t);toast(m)}catch(e){await askText('复制下面的内容：',t,false,4000)}};
 function lgPanel(){if(!LG){lgLoad().then(()=>{if(FT==='src')renderFind()});return''}
  const ok=LG.map((x,i)=>[x,i]).filter(([x])=>!x.why),bad=LG.map((x,i)=>[x,i]).filter(([x])=>x.why),on=ok.filter(([x])=>x.on!==false).length;
  const row=([x,i])=>`<div class="fr"><div><b>${esc(x.s.bookSourceName||lgBase(x.s))}</b><small>${esc(x.why||lgBase(x.s))}</small></div>${x.why?'':`<div><button class="ic" data-lgt="${i}">${x.on===false?'启用':'停用'}</button></div>`}</div>`;
  return`<p class="fgroup">阅读书源${LG.length?` · ${LG.length} 个，能用 ${ok.length} 个，开着 ${on} 个`:''}</p>`+
   (LG.length?`${ok.length?`<details><summary class="hint2">能用的 ${ok.length} 个</summary>${ok.map(row).join('')}</details>`:''}${bad.length?`<details><summary class="hint2">用不了的 ${bad.length} 个（要运行脚本等）</summary>${bad.slice(0,300).map(row).join('')}</details>`:''}<div class="acts" style="margin-top:8px"><button class="ic" data-lgall="1">全部启用</button><button class="ic" data-lgall="0">全部停用</button><button class="ic" data-lgclr style="color:var(--accent)">全部删除</button></div>`
    :'<p class="hint2">把「阅读」App 的书源文件（.json）导入进来，搜书时会一起搜，选中的书整本取下来放进书架。规则里要运行脚本的书源用不了。</p>')+
-  (lgCan()?'':'<p class="hint2">网页版不能访问小说网站：阅读书源要在<b>青灯 App</b> 或电脑上的青灯里用。App 和网页版的书源各存各的，要在 App 里再导入一次。</p>')}
+  (lgCan()?'':'<p class="hint2">网页版要先设好上面的转发服务，才能访问小说网站；也可以在<b>青灯 App</b> 里用。App 和网页版的书源各存各的，要分别导入。</p>')}
 $('#bFind').onclick=()=>{openPanel('#finder');renderFind();setTimeout(()=>$('#fq')?.focus(),80)};
 $('#fClose').onclick=()=>closePanels();
 $('#finder').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
@@ -2958,6 +2975,9 @@ $('#finder').addEventListener('click',e=>{const t=e.target.closest('button');if(
  if(t.dataset.g!==undefined){const it=FRES[+t.dataset.g]?.items[+t.dataset.i];if(!it)return;if(it.got){const m=shelfMetas.find(x=>x.id===it.got);closePanels();if(m)openBook(m);return}getBook(it,t);return}
  if(t.id==='fGo'){urlBook(t);return}
  if(t.id==='fExp'){exportSources();return}
+ if(t.id==='pxCode'){pxCopy(PX_CODE,'转发代码已复制');return}
+ if(t.id==='pxTok'){const P=pxGet();if(!P.token){const u=crypto.getRandomValues(new Uint8Array(18));P.token=btoa(String.fromCharCode(...u)).replace(/[+/=]/g,c=>({'+':'-','/':'_','=':''}[c]));pxSet(P);renderFind()}pxCopy(P.token,'口令已复制，粘贴到 Cloudflare 的 TOKEN 里');return}
+ if(t.id==='pxOff'){const P=pxGet();P.on=P.on===false;pxSet(P);renderFind();renderNovel();return}
  if(t.dataset.lgt!==undefined){const x=LG[+t.dataset.lgt];if(x){x.on=x.on===false;lgSave(LG).then(renderFind)}return}
  if(t.dataset.lgall!==undefined){for(const x of LG)if(!x.why)x.on=t.dataset.lgall==='1';lgSave(LG).then(renderFind);return}
  if(t.dataset.lgclr!==undefined){ask(`删除全部 ${LG.length} 个阅读书源？已经收进书架的书不受影响，只是不能再更新章节。`).then(y=>{if(y)lgSave([]).then(renderFind)});return}
@@ -2967,6 +2987,7 @@ $('#finder').addEventListener('click',e=>{const t=e.target.closest('button');if(
  if(t.dataset.od!==undefined){SRC.opds.splice(+t.dataset.od,1);saveSrc();renderFind();return}});
 $('#finder').addEventListener('change',async e=>{if(e.target.id!=='fLgFile')return;const f=e.target.files[0];e.target.value='';if(!f)return;const lg=lgParse(await f.text());if(!lg){toast('这个文件里没有认得的书源');return}await lgImport(lg);renderFind()});
 $('#finder').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='fForm')doSearch($('#fq').value);
+ else if(e.target.id==='pxForm'){const P=pxGet(),u=$('#pxUrl').value.trim().replace(/\/+$/,'');if(!/^https:\/\/\S+$/.test(u)&&!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?/.test(u)){toast('地址要以 https:// 开头');return}if(!P.token){toast('先点「生成口令」，并把它填进 Cloudflare');return}P.url=u;P.on=true;pxSet(P);renderFind();renderNovel();pxTest()}
  else if(e.target.id==='fAdd'){const url=$('#faUrl').value.trim();if(!/^https?:\/\//i.test(url)){toast('地址要以 http:// 或 https:// 开头');return}SRC.opds.push({name:$('#faName').value.trim().slice(0,24)||'我的书源',url,user:$('#faUser').value.trim(),pass:$('#faPass').value,on:true});saveSrc();renderFind();toast('书源已添加，到「搜书」里试试')}});
 
 /* ---------- 本机离线翻译（Chrome 内置的翻译模型，不联网、不经过账号） ---------- */
