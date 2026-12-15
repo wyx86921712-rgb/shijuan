@@ -144,6 +144,7 @@ button:focus-visible,input:focus-visible,label:focus-visible{outline:2px solid v
 #flow blockquote{margin:.8em 1.6em;color:var(--pmute)}
 #flow pre{white-space:pre-wrap;font-size:.85em;background:color-mix(in srgb,var(--pink) 5%,transparent);padding:.6em .8em;border-radius:4px}
 #flow table{border-collapse:collapse;font-size:.85em}#flow td,#flow th{border:1px solid var(--pline);padding:4px 6px}
+#flow .fn{font-size:.92em;margin:0 0 .9em;color:var(--pmute,inherit)}#flow .fn p{margin:.2em 0}
 #flow hr{border:0;text-align:center;margin:1.4em 0}#flow hr::after{content:"·  ·  ·";color:var(--pmute);letter-spacing:.3em}
 #flow mark{background:#b8352a2a;color:inherit;border-radius:2px}
 #flow .tr{color:var(--pmute);font-size:.9em;margin-top:.35em;text-indent:2em;line-height:calc(var(--lh) * .95)}
@@ -930,7 +931,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
 
 <script>
 let SAFE=false;try{const n=+(localStorage.getItem('shijuan.bootFail')||0);SAFE=n>=2;localStorage.setItem('shijuan.bootFail',String(n+1));setTimeout(()=>{try{localStorage.setItem('shijuan.bootFail','0')}catch(e){}},12000)}catch(e){}
-const BUILD='12-15 11:38:03';
+const BUILD='12-15 11:44:24';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_NATIVE?'青灯 App':window.SHIJUAN_STANDALONE?'青灯独立版':window.claude?'青灯 · Claude 版':'青灯网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
@@ -945,7 +946,9 @@ const pm=POEMS[Math.floor(Math.random()*POEMS.length)];
 $('#poem').innerHTML=`${esc(pm[0])}<cite>${esc(pm[1])}</cite>`;
 const hr=new Date().getHours();
 const GREET=[[5,'夜深了，读一页便睡'],[8,'清晨，宜读一页清文'],[11,'上午，书卷正好'],[14,'午间，翻几页闲书'],[17,'午后茶温，且读且停'],[19,'暮色四合，倚窗展卷'],[23,'夜里灯暖，宜灯下展卷'],[24,'夜深了，读一页便睡']];
-const g=GREET.find(x=>hr<x[0]);
+const greetNow=()=>{const h=new Date().getHours();return GREET.find(x=>h<x[0])[1]};
+/* 页面一直开着（手机桌面上的青灯常这样），回到前台时问候语跟着时辰换 */
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;const el=document.querySelector('#cont .greet');if(el&&el.textContent!==greetNow())el.textContent=greetNow()});
 
 /* ---------- 设置 ---------- */
 const DEF={home:'guji',turn:'fade',goal:20,hud:'auto',focus:false,scroll:false,tr:'',skin:'auto',font:'song',size:19,lh:1.9,mg:1,vertical:false,spread:true};
@@ -1211,11 +1214,15 @@ async function parseFb2(buf){
    case 'title':{const h=Math.min(dep+2,4);return`<h${h}>${[...n.children].map(c=>esc(c.textContent.trim())).filter(Boolean).join('<br>')}</h${h}>`}
    case 'subtitle':return`<h4>${ch()}</h4>`;case 'epigraph':case 'cite':return`<blockquote>${ch()}</blockquote>`;case 'text-author':return`<p class="by">${ch()}</p>`;
    case 'v':return`<p class="verse">${ch()}</p>`;case 'image':{const b=bins[href(n)];return b?`<img alt="" src="data:${esc(b.t)};base64,${esc(b.d)}">`:''}
-   case 'section':return[...n.childNodes].map(c=>conv(c,dep+1)).join('');default:return ch()}};
+   case 'section':return[...n.childNodes].map(c=>conv(c,dep+1)).join('');
+   case 'a':return (n.getAttribute('type')||'')==='note'?`<sup>${ch()}</sup>`:ch();default:return ch()}};
  const body=q(d,'body').find(b=>!/notes|comments/i.test(b.getAttribute('name')||''))||q(d,'body')[0];
  let secs=kid(body,'section');while(secs.length===1&&kid(secs[0],'section').length>1)secs=kid(secs[0],'section');
  const parts=secs.length?secs:[body];
  const chapters=parts.map((s,i)=>{const t=kid(s,'title')[0];return{title:t?t.textContent.trim().replace(/\s+/g,' '):(i?`第 ${i+1} 篇`:title||'正文'),html:async()=>[...s.childNodes].map(c=>conv(c,0)).join('')}});
+ /* 注释（<body name="notes">）放在最后一章，正文里的注码显示成上标 */
+ const notes=q(d,'body').filter(b=>b!==body&&/notes|comments/i.test(b.getAttribute('name')||''));
+ for(const nb of notes){const nt=kid(nb,'title')[0];chapters.push({title:nt?nt.textContent.trim().replace(/\s+/g,' '):'注释',html:async()=>kid(nb,'section').map(sec=>{const st=kid(sec,'title')[0];return`<div class="fn">${st?`<p><b>${esc(st.textContent.trim().replace(/\s+/g,' '))}</b></p>`:''}${[...sec.childNodes].filter(c=>c!==st).map(c=>conv(c,2)).join('')}</div>`}).join('')})}
  const cp=ti&&q(ti,'coverpage')[0];let cover=null;
  if(cp){const im=q(cp,'image')[0];const b=im&&bins[href(im)];if(b){try{const bs=atob(b.d);const a=new Uint8Array(bs.length);for(let i=0;i<bs.length;i++)a[i]=bs.charCodeAt(i);cover={buf:a.buffer,type:b.t}}catch(e){}}}
  return{title,author,chapters,toc:chapters.map((c,i)=>({label:c.title,ch:i,d:0})),cover};
@@ -1555,7 +1562,7 @@ async function renderShelf(){
  const cur=recent[0]||ms[0];
  if(cur){const rest=[...new Set([...recent,...all])].filter(m=>m!==cur).slice(0,2),pct=Math.round(prog(cur)*100),nb=liveBms(cur).length;
   $('#cont').innerHTML=`<div class="stack"><button class="book" data-open="${esc(cur.id)}" aria-label="打开《${esc(cur.title)}》">${coverHtml(cur)}</button>${rest[0]?coverHtml(rest[0],'b1'):''}${rest[1]?coverHtml(rest[1],'b2'):''}</div>
-  <div class="hx"><p class="greet">${esc(g[1])}</p><h1>${esc(cur.title)}</h1><p class="by">${esc(cur.author||'佚名')}</p>
+  <div class="hx"><p class="greet">${esc(greetNow())}</p><h1>${esc(cur.title)}</h1><p class="by">${esc(cur.author||'佚名')}</p>
   <div class="prog"><div class="meta"><div class="line"><i style="width:${Math.max(pct,0.5)}%"></i></div><span>${cur.last?`读至「${esc(cur.chTitle||'')}」 · ${pct}%`:'尚未展卷'}</span></div></div>
   <div class="acts"><button class="btn" data-open="${esc(cur.id)}">${cur.ghost?'在此收入，接着读':cur.last?'继续阅读':'开始阅读'}</button><span class="stat">${secs>30?`共读 ${fmtT(secs)}`:''}${secs>30&&nb?' · ':''}${nb?`书签 ${nb} 处`:''}</span></div></div>`}
  else $('#cont').innerHTML='';
@@ -2127,7 +2134,12 @@ function pushSide(id,delay=1500){if(!SY.col)return;clearTimeout(SY.timers[id]);S
 const tts={on:false,i:0,els:[],q:[]};
 function pickVoice(lang){const vs=('speechSynthesis' in window)?speechSynthesis.getVoices():[];const l=lang.toLowerCase(),n=v=>v.lang.toLowerCase().replace('_','-');return vs.find(v=>n(v)===l&&/premium|enhanced|natural|neural|高品质/i.test(v.name))||vs.find(v=>n(v)===l)||vs.find(v=>n(v).startsWith(l.slice(0,2)))}
 function ttsStart(){if(!('speechSynthesis' in window)){toast('这个浏览器不支持朗读');return}if(!B||B.fixed){toast('这本书是图片版，没法朗读');return}
- tts.on=true;$('#bTts').classList.add('on');$('#bTts').textContent='停读';R.classList.remove('ui');quiet();tts.c=ch;tts.els=trTargets(RT());const a=anchorEl();tts.i=Math.max(0,tts.els.indexOf(a));ttsPara()}
+ tts.on=true;$('#bTts').classList.add('on');$('#bTts').textContent='停读';R.classList.remove('ui');quiet();ttsLock();
+ /* 滚动模式下屏幕上那段可能已在下一章：从它所在的那一章读起 */
+ const a=anchorEl(),sec=sc()&&a?a.closest('.sec[data-ch]'):null;tts.c=sec?+sec.dataset.ch:ch;tts.els=trTargets(sec||RT());tts.i=Math.max(0,tts.els.indexOf(a));ttsPara()}
+/* 朗读时不让屏幕自动锁上（锁屏后浏览器会停读）；切回来时再要一次 */
+async function ttsLock(){try{if(!tts.wl&&navigator.wakeLock)tts.wl=await navigator.wakeLock.request('screen');tts.wl?.addEventListener?.('release',()=>{tts.wl=null})}catch(e){tts.wl=null}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&tts.on)ttsLock()});
 async function ttsPara(){if(!tts.on)return;flow.querySelectorAll('.speaking').forEach(e=>e.classList.remove('speaking'));const el=tts.els[tts.i];
  if(!el){if(tts.c<B.chapters.length-1){if(sc()){const x=await appendSec(tts.c+1);if(!tts.on||!x)return;tts.c++;tts.els=trTargets(x)}else{await loadCh(ch+1);if(!tts.on)return;tts.c=ch;tts.els=trTargets()}tts.i=0;ttsPara()}else{ttsStop();toast('全书读完了')}return}
  el.classList.add('speaking');if(sc()){const r=el.getBoundingClientRect(),v=view.getBoundingClientRect();if(r.top<v.top+20||r.bottom>v.bottom-20){progScroll=Date.now()-500;view.scrollTo({top:elTop(el)-v.height*.25,behavior:reduce?'auto':'smooth'})}}else{const pg=pageOf(el);if(pg!==page){page=pg;show(true,true)}}
@@ -2135,7 +2147,7 @@ async function ttsPara(){if(!tts.on)return;flow.querySelectorAll('.speaking').fo
 function ttsSay(){if(!tts.on)return;const x=tts.q.shift();if(x==null){tts.i++;ttsPara();return}
  const u=new SpeechSynthesisUtterance(x);u.lang=/[㐀-鿿]/.test(x)?'zh-CN':'en-US';const v=pickVoice(u.lang);if(v)u.voice=v;u.rate=S.rate||1;
  u.onend=()=>ttsSay();u.onerror=e=>{if(tts.on&&!/interrupt|cancel/.test(e.error||'')){ttsStop();toast('朗读中断了')}};lastAct=Date.now();speechSynthesis.speak(u)}
-function ttsStop(){const was=tts.on;tts.on=false;if(was){try{speechSynthesis.cancel()}catch(e){}}flow.querySelectorAll('.speaking').forEach(e=>e.classList.remove('speaking'));const b=$('#bTts');if(b){b.classList.remove('on');b.textContent='朗读'}}
+function ttsStop(){const was=tts.on;tts.on=false;try{tts.wl?.release()}catch(e){}tts.wl=null;if(was){try{speechSynthesis.cancel()}catch(e){}}flow.querySelectorAll('.speaking').forEach(e=>e.classList.remove('speaking'));const b=$('#bTts');if(b){b.classList.remove('on');b.textContent='朗读'}}
 if('speechSynthesis' in window)speechSynthesis.getVoices();
 
 /* ---------- 章节导读（借 Claude 写提要） ---------- */
