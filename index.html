@@ -929,7 +929,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
 
 <script>
 let SAFE=false;try{const n=+(localStorage.getItem('shijuan.bootFail')||0);SAFE=n>=2;localStorage.setItem('shijuan.bootFail',String(n+1));setTimeout(()=>{try{localStorage.setItem('shijuan.bootFail','0')}catch(e){}},12000)}catch(e){}
-const BUILD='12-15 10:24';
+const BUILD='12-15 10:26';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_NATIVE?'青灯 App':window.SHIJUAN_STANDALONE?'青灯独立版':window.claude?'青灯 · Claude 版':'青灯网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
@@ -2954,8 +2954,8 @@ function renderFind(){const b=$('#fBody');document.querySelectorAll('.ftabs butt
   <p class="hint2">书源格式：<code>{"sources":[{"name":"名称","url":"OPDS 地址"}]}</code>。导出不含密码。${STANDALONE?'<br>独立版是直接用网页联网的：自建书库需要允许跨站访问（CORS），否则会提示“这个书源不允许网页直接访问”。':''}</p>`}}
 function pxPanel(){if(!STANDALONE||LGNAT()||DESK?.childProcess)return'';const P=pxGet();
  return`<p class="fgroup">网页版转发服务 · ${pxOn()?'已开':'未设'}</p><p class="hint2">网页版不能直接读小说网站。在 Cloudflare 上建一个只属于你的转发服务（免费），网页版就能用阅读书源了。地址和口令只存在这台设备上。</p>
-  <div class="acts"><button class="btn ghost" id="pxCode">复制转发代码</button><button class="btn ghost" id="pxTok">${P.token?'复制口令':'生成口令'}</button></div>
-  <form id="pxForm" style="margin-top:8px"><input class="fin" id="pxUrl" placeholder="转发服务地址，如 https://qingdeng.你的名字.workers.dev" value="${esc(P.url||'')}" autocomplete="off" inputmode="url"><div class="acts"><button class="btn">保存并测试</button>${P.url?`<button class="ic" type="button" id="pxOff">${P.on===false?'启用':'停用'}</button>`:''}</div></form><p class="hint2" id="pxSt"></p>`}
+  <div class="acts"><button class="btn ghost" id="pxCode">复制转发代码</button><button class="btn ghost" id="pxTok">生成口令并复制</button></div>
+  <form id="pxForm" style="margin-top:8px"><input class="fin" id="pxUrl" placeholder="转发服务地址，如 https://qingdeng.你的名字.workers.dev" value="${esc(P.url||'')}" autocomplete="off" inputmode="url"><input class="fin" id="pxKey" placeholder="口令（和 Cloudflare 里 TOKEN 的值一样）" value="${esc(P.token||'')}" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="acts"><button class="btn">保存并测试</button>${P.url?`<button class="ic" type="button" id="pxOff">${P.on===false?'启用':'停用'}</button>`:''}</div></form><p class="hint2" id="pxSt"></p>`}
 async function pxTest(){const st=$('#pxSt');if(st)st.textContent='正在测试…';
  try{const r=await netReq({url:'https://example.com/'});const t=lgDecode(r.u8,r.ct);if(!/Example Domain/i.test(t))throw new Error('取回的内容不对');if(st)st.textContent='通了：网页版现在可以用阅读书源。';toast('转发服务通了')}
  catch(e){if(st)st.textContent='没通：'+(e.message||e)}}
@@ -2976,7 +2976,7 @@ $('#finder').addEventListener('click',e=>{const t=e.target.closest('button');if(
  if(t.id==='fGo'){urlBook(t);return}
  if(t.id==='fExp'){exportSources();return}
  if(t.id==='pxCode'){pxCopy(PX_CODE,'转发代码已复制');return}
- if(t.id==='pxTok'){const P=pxGet();if(!P.token){const u=crypto.getRandomValues(new Uint8Array(18));P.token=btoa(String.fromCharCode(...u)).replace(/[+/=]/g,c=>({'+':'-','/':'_','=':''}[c]));pxSet(P);renderFind()}pxCopy(P.token,'口令已复制，粘贴到 Cloudflare 的 TOKEN 里');return}
+ if(t.id==='pxTok'){const k=$('#pxKey');if(!k.value.trim()){const u=crypto.getRandomValues(new Uint8Array(18));k.value=btoa(String.fromCharCode(...u)).replace(/[+/=]/g,c=>({'+':'-','/':'_','=':''}[c]))}pxCopy(k.value.trim(),'口令已复制，粘贴到 Cloudflare 的 TOKEN 里');return}
  if(t.id==='pxOff'){const P=pxGet();P.on=P.on===false;pxSet(P);renderFind();renderNovel();return}
  if(t.dataset.lgt!==undefined){const x=LG[+t.dataset.lgt];if(x){x.on=x.on===false;lgSave(LG).then(renderFind)}return}
  if(t.dataset.lgall!==undefined){for(const x of LG)if(!x.why)x.on=t.dataset.lgall==='1';lgSave(LG).then(renderFind);return}
@@ -2987,7 +2987,7 @@ $('#finder').addEventListener('click',e=>{const t=e.target.closest('button');if(
  if(t.dataset.od!==undefined){SRC.opds.splice(+t.dataset.od,1);saveSrc();renderFind();return}});
 $('#finder').addEventListener('change',async e=>{if(e.target.id!=='fLgFile')return;const f=e.target.files[0];e.target.value='';if(!f)return;const lg=lgParse(await f.text());if(!lg){toast('这个文件里没有认得的书源');return}await lgImport(lg);renderFind()});
 $('#finder').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='fForm')doSearch($('#fq').value);
- else if(e.target.id==='pxForm'){const P=pxGet(),u=$('#pxUrl').value.trim().replace(/\/+$/,'');if(!/^https:\/\/\S+$/.test(u)&&!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?/.test(u)){toast('地址要以 https:// 开头');return}if(!P.token){toast('先点「生成口令」，并把它填进 Cloudflare');return}P.url=u;P.on=true;pxSet(P);renderFind();renderNovel();pxTest()}
+ else if(e.target.id==='pxForm'){const P=pxGet(),u=$('#pxUrl').value.trim().replace(/\/+$/,'');if(!/^https:\/\/\S+$/.test(u)&&!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?/.test(u)){toast('地址要以 https:// 开头');return}const key=$('#pxKey').value.trim();if(!key){toast('先填口令，或点「生成口令并复制」');return}P.token=key;P.url=u;P.on=true;pxSet(P);renderFind();renderNovel();pxTest()}
  else if(e.target.id==='fAdd'){const url=$('#faUrl').value.trim();if(!/^https?:\/\//i.test(url)){toast('地址要以 http:// 或 https:// 开头');return}SRC.opds.push({name:$('#faName').value.trim().slice(0,24)||'我的书源',url,user:$('#faUser').value.trim(),pass:$('#faPass').value,on:true});saveSrc();renderFind();toast('书源已添加，到「搜书」里试试')}});
 
 /* ---------- 本机离线翻译（Chrome 内置的翻译模型，不联网、不经过账号） ---------- */
