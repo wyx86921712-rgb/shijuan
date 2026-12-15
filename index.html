@@ -347,6 +347,7 @@ html.mac.inapp .chrome.top{padding-left:84px}
 .fr{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
 .fr b{display:block;font-size:15px;font-weight:600;line-height:1.45}.fr small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
 .fr .btn{min-height:36px;padding:0 14px;font-size:13px;flex:none}
+.smode{display:flex;gap:6px;margin:-4px 0 12px}.smode button{font-size:13px;letter-spacing:.12em;padding:0 14px;min-height:34px;border-radius:999px;color:var(--mute);box-shadow:inset 0 0 0 1px var(--line)}.smode [aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:none}
 .fgroup{font-size:12px;letter-spacing:.2em;color:var(--mute);margin:22px 0 4px}
 .fb textarea{width:100%;min-height:150px;font:inherit;font-size:15px;padding:10px;border:1px solid var(--line);background:transparent;color:inherit;border-radius:4px;resize:vertical}
 .fb .fin{display:block;width:100%;font-size:16px;padding:9px 2px;border:0;border-bottom:1px solid var(--line);background:transparent;margin:6px 0;border-radius:0;color:inherit}
@@ -929,7 +930,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
 
 <script>
 let SAFE=false;try{const n=+(localStorage.getItem('shijuan.bootFail')||0);SAFE=n>=2;localStorage.setItem('shijuan.bootFail',String(n+1));setTimeout(()=>{try{localStorage.setItem('shijuan.bootFail','0')}catch(e){}},12000)}catch(e){}
-const BUILD='12-15 10:26';
+const BUILD='12-15 11:15';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_NATIVE?'青灯 App':window.SHIJUAN_STANDALONE?'青灯独立版':window.claude?'青灯 · Claude 版':'青灯网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
@@ -2467,6 +2468,10 @@ async function unlockPriv(){if(!pinH()){if(!await setPin())return false;PRIV=tru
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&PRIV){PRIV=false;if(VIEW.f==='私密'){VIEW.f='all';saveView()}if(!R.classList.contains('on'))renderShelf()}});
 
 /* ---------- 找书：公版书库、自建 OPDS 书源、网址收书（在桌面应用里联网） ---------- */
+let FMODE='all';try{FMODE=localStorage.getItem('shijuan.smode')||'all'}catch(e){}
+const SMODES=[['all','全部'],['title','书名'],['author','作者']];
+const smodeHtml=(cur,attr)=>`<div class="smode" role="group" aria-label="按什么搜">${SMODES.map(([k,n])=>`<button type="button" ${attr}="${k}" aria-pressed="${cur===k}">${n}</button>`).join('')}</div>`;
+const smodePh=m=>m==='title'?'书名':m==='author'?'作者名':'书名、作者或关键词';
 let FT='search',FQ='',FKS=[],FWS=[],FEX=[],FRES=[],fBusy=false,curlBin='curl';
 let SRC={gut:true,ws:true,ia:true,opds:[]};try{SRC={...SRC,...JSON.parse(localStorage.getItem('shijuan.src')||'{}')};if(!Array.isArray(SRC.opds))SRC.opds=[];if(SRC.ia===undefined)SRC.ia=true}catch(e){}
 const saveSrc=()=>{try{localStorage.setItem('shijuan.src',JSON.stringify(SRC))}catch(e){}};
@@ -2492,11 +2497,19 @@ const netJson=async(u,a)=>JSON.parse(await netText(u,a));
 /* 维基文库：搜索，并把一部作品连同分页章节装订成书 */
 const WSAPI='https://zh.wikisource.org/w/api.php';
 const wsApi=p=>netJson(WSAPI+'?'+new URLSearchParams({...p,format:'json',formatversion:'2',origin:'*'}));
-async function wsSearch(q,qs){const seen=new Set(),rs=[];
+/* 作者页（作者:魯迅）列着他的作品，按作者搜时直接用它 */
+async function wsAuthor(qs,ks){const out=[],seen=new Set();
+ for(const x of qs){const j=await wsApi({action:'query',list:'search',srsearch:'intitle:'+x,srnamespace:'102',srlimit:'4'});
+  for(const r of j.query?.search||[]){const name=r.title.replace(/^[^:：]+[:：]/,'');if(seen.has(name)||Math.max(...ks.map(k=>sSim2(name,k)))<.8)continue;seen.add(name);
+   const p=await wsApi({action:'parse',page:r.title,prop:'links',redirects:'1'});
+   for(const l of p.parse?.links||[])if(l.ns===0&&l.exists&&!l.title.includes('/')&&!out.some(o=>o.title===l.title))out.push({title:l.title,author:name,info:`维基文库 · ${name}的作品`,ws:true,page:'https://zh.wikisource.org/wiki/'+encodeURIComponent(l.title)})}
+  if(out.length)break}
+ return out}
+async function wsSearch(q,qs,mode,ks){if(mode==='author')return wsAuthor(qs,ks);const au=mode==='all'?await wsAuthor(qs,ks).catch(()=>[]):[];const seen=new Set(),rs=[];
  for(const x of qs){const j=await wsApi({action:'query',list:'search',srsearch:'intitle:'+x,srnamespace:'0',srlimit:'40'});for(const r of j.query?.search||[])if(!seen.has(r.title)){seen.add(r.title);rs.push(r)}}
  /* 分卷页（作品/卷三）并成整部作品：收入时本来就会把各卷一起装订 */
  const ts=[];for(const r of rs){if(/(判决|裁定|调解|决定|通知)书?$|判决书|裁定书/.test(r.title))continue;const t=r.title.split('/')[0];if(!ts.some(x=>x.title===t))ts.push(t===r.title?r:{title:t,snippet:''})}
- return ts.map(r=>({title:r.title,author:'',info:`维基文库 · ${String(r.snippet||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').slice(0,28)}…`,ws:true,page:'https://zh.wikisource.org/wiki/'+encodeURIComponent(r.title)}))}
+ return [...ts.filter(r=>!au.some(a=>a.title===r.title)).map(r=>({title:r.title,author:'',info:`维基文库 · ${String(r.snippet||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').slice(0,28)}…`,ws:true,page:'https://zh.wikisource.org/wiki/'+encodeURIComponent(r.title)})),...au]}
 function wsClean(html){const d=new DOMParser().parseFromString(html,'text/html');
  d.querySelectorAll('.ws-noexport,.mw-editsection,#headerContainer,#headertemplate,.wst-header,.header_notes,.licenseContainer,.wst-license,.ambox,.noprint,sup.reference,.references,.mw-references-wrap,.navbox,.wst-navbox,.mw-empty-elt,style,script,link,table.metadata').forEach(e=>e.remove());
  return d.body.innerHTML.replace(/<(\/?)h[12]\b/gi,'<$1h3')}
@@ -2517,7 +2530,7 @@ async function wsImport(title,onp){const main=await wsApi({action:'parse',page:t
  return new File([html],safeName(real)+'.html',{type:'text/html'})}
 
 /* 互联网档案馆：只取公开可下载（非借阅）的文本 */
-async function iaSearch(q,qs,lend){const f=qs.map(x=>`title:(${x}) OR creator:(${x})`).join(' OR ');const u='https://archive.org/advancedsearch.php?q='+encodeURIComponent(`(${f}) AND mediatype:texts AND ${lend?'':'NOT '}access-restricted-item:true`)+'&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=language&fl[]=year&fl[]=downloads&sort[]=downloads+desc&rows=60&output=json';
+async function iaSearch(q,qs,lend,mode){const f=qs.map(x=>mode==='title'?`title:(${x})`:mode==='author'?`creator:(${x})`:`title:(${x}) OR creator:(${x})`).join(' OR ');const u='https://archive.org/advancedsearch.php?q='+encodeURIComponent(`(${f}) AND mediatype:texts AND ${lend?'':'NOT '}access-restricted-item:true`)+'&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=language&fl[]=year&fl[]=downloads&sort[]=downloads+desc&rows=60&output=json';
  const j=await netJson(u);return (j.response?.docs||[]).map(d=>({title:String(d.title||d.identifier),author:[].concat(d.creator||[]).slice(0,2).join('、'),info:`${lend?'只能在档案馆网页上借阅':'互联网档案馆'} · ${[].concat(d.language||[]).join('/')}${d.year?' · '+d.year:''}`,ia:d.identifier,lend:!!lend,page:'https://archive.org/details/'+d.identifier}))}
 async function iaResolve(id){const j=await netJson('https://archive.org/metadata/'+encodeURIComponent(id));const fs=j.files||[];
  const web=!DESK?.childProcess,txt=fs.find(f=>/_djvu\.txt$/i.test(f.name))||fs.find(f=>/\.txt$/i.test(f.name));
@@ -2599,14 +2612,14 @@ async function expandAi(q){const SA=AI('find');if(!SA)return null;
  const r=await withTimeout(SA.json(`读者想在公版书库（维基文库、互联网档案馆、古登堡计划）里找书，输入的是：「${q}」。可能是书名或作者名，可能打错字、用了不常见的译名，或只写了一部分。\n请给出最可能指的书或人：原文写法（外文书写外文，中文书写中文）、通行的中文写法、以及一两个常见的别的写法。拿不准就少写，不要编。\n只回复 JSON：{"terms":["…"]}，最多 4 项。`,{modelTier:'quick'}),15000);
  return Array.isArray(r?.terms)?r.terms.map(x=>String(x).trim()).filter(x=>x&&x.length<=60).slice(0,4):null}
 async function expandQuery(q,ks){try{const a=await expandAi(q);if(a&&a.length)return a}catch(e){}try{return await expandWp(q,ks)}catch(e){return[]}}
-function sScore(it,ks,ws=[]){const t=sNorm(it.title),base=sNorm(String(it.title).split('/')[0].replace(/[（(][^）)]*[）)]/g,'')),a=sNorm(it.author);let s=0;
- for(const k of ks){if(!k)continue;let v=t===k?100:base===k?92:base.startsWith(k)?70:t.includes(k)?45:a.includes(k)?88:0;
+function sScore(it,ks,ws=[],mode='all'){const T=mode==='author'?'':it.title,t=sNorm(T),base=sNorm(String(T).split('/')[0].replace(/[（(][^）)]*[）)]/g,'')),a=mode==='title'?'':sNorm(it.author);let s=0;
+ for(const k of ks){if(!k)continue;let v=t===k?100:base===k?92:a===k&&mode==='author'?100:base.startsWith(k)?70:t.includes(k)?45:a.includes(k)?88:0;
   if(!v){const pt=pyHit(base,k),pa=pyHit(a,k);v=pt===2?90:pa===2?86:pt?50:pa?45:0}
   if(!v&&k.length>=3){const st=sSim(base,k),sa=sSim(a,k);v=st>=.75?35:sa>=.75?30:0}s=Math.max(s,v)}
  /* 多个词的（如 Gerhard Lenski），每个词都在作者里就算对上，不管姓名先后（档案馆写作 Lenski, Gerhard） */
  for(const w of ws){if(w.length<2)continue;if(w.every(x=>t.includes(x)))s=Math.max(s,45);else if(w.every(x=>a.includes(x)))s=Math.max(s,88)}
  if(!s)return 0;if(String(it.title).includes('/'))s-=25;if(t.length>ks[0].length*4+12)s-=10;return s}
-const rankRes=(items,ks,ws)=>items.map((it,i)=>[sScore(it,ks,ws),i,it]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).map(x=>x[2]);
+const rankRes=(items,ks,ws,mode)=>items.map((it,i)=>[sScore(it,ks,ws,mode),i,it]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).map(x=>x[2]);
 async function doSearch(q){q=q.trim();FQ=q;if(!q)return;const jobs=[];
  FEX=[];FRES=[{name:'正在准备',state:'wait',items:[]}];renderFind();
  const qt=await toHant(q),k0=[...new Set([q,qt].map(sNorm))];
@@ -2614,18 +2627,18 @@ async function doSearch(q){q=q.trim();FQ=q;if(!q)return;const jobs=[];
  const exT=await Promise.all(ex.map(x=>/[\u4e00-\u9fff]/.test(x)?toHant(x):x));
  const qs=[...new Set([q,qt,...ex,...exT])].slice(0,6),ks=FKS=[...new Set(qs.map(sNorm))].filter(Boolean);FEX=ex;
  const ws=FWS=qs.map(x=>x.split(/[\s·・,，]+/).map(sNorm).filter(y=>y.length>=2)).filter(w=>w.length>=2);
- const rk=fn=>async()=>rankRes(await fn(),ks,ws);
- if(SRC.ws)jobs.push(['维基文库',rk(()=>wsSearch(q,qs))]);
+ const md=FMODE,rk=fn=>async()=>rankRes(await fn(),ks,ws,md);
+ if(SRC.ws)jobs.push(['维基文库',rk(()=>wsSearch(q,qs,md,ks))]);
  /* 档案馆：没有能下载的对得上的，就把只能在线借阅的也列出来，至少知道哪里有 */
- if(SRC.ia)jobs.push(['互联网档案馆',async()=>{const a=rankRes(await iaSearch(q,qs),ks,ws);if(a.filter(it=>sScore(it,ks,ws)>=88).length>=5)return a;return [...a,...rankRes(await iaSearch(q,qs,true).catch(()=>[]),ks,ws).slice(0,12)]}]);
+ if(SRC.ia)jobs.push(['互联网档案馆',async()=>{const a=rankRes(await iaSearch(q,qs,false,md),ks,ws,md);if(a.filter(it=>sScore(it,ks,ws,md)>=88).length>=5)return a;return [...a,...rankRes(await iaSearch(q,qs,true,md).catch(()=>[]),ks,ws,md).slice(0,12)]}]);
  const en=qs.find(x=>!/[\u4e00-\u9fff]/.test(x));
  if(SRC.gut)jobs.push(['古登堡计划',en?rk(()=>gutSearch(en)):async()=>[]]);
- for(const src of SRC.opds.filter(x=>x.on!==false))jobs.push([src.name,()=>opdsSearch(src,q)]);
+ for(const src of SRC.opds.filter(x=>x.on!==false))jobs.push([src.name,md==='all'?()=>opdsSearch(src,q):rk(()=>opdsSearch(src,q))]);
  /* 阅读书源：一边搜一边显示 */
- if(lgCan()&&(await lgLoad()).some(x=>!x.why&&x.on!==false)){let t=0;jobs.push(['阅读书源',async i=>{const rs=await lgSearch(q,(d,n,out)=>{FRES[i].prog=`已搜 ${d} / ${n} 个书源`;if(Date.now()-t>400){t=Date.now();FRES[i].items=rankRes(out.slice(),ks,ws);if(FT==='search')renderFind()}});return rankRes(rs,ks,ws)}])}/* 自建书源自己的排序可信，不再过滤 */
+ if(lgCan()&&(await lgLoad()).some(x=>!x.why&&x.on!==false)){let t=0;jobs.push(['阅读书源',async i=>{const rs=await lgSearch(q,(d,n,out)=>{if(FRES!==RES)return;RES[i].prog=`已搜 ${d} / ${n} 个书源`;if(Date.now()-t>400){t=Date.now();RES[i].items=rankRes(out.slice(),ks,ws,md);if(FT==='search')renderFind()}});return rankRes(rs,ks,ws,md)}])}/* 自建书源自己的排序可信，不再过滤 */
  if(!jobs.length){FRES=[];renderFind();toast('先在「书源」里打开至少一个书源');return}
- FRES=jobs.map(([name])=>({name,state:'wait',items:[]}));renderFind();
- await Promise.all(jobs.map(async([name,fn],i)=>{try{FRES[i].items=await fn(i);FRES[i].state='ok'}catch(e){FRES[i].state='err';FRES[i].err=e.message}if(FT==='search')renderFind()}))}
+ const RES=FRES=jobs.map(([name])=>({name,state:'wait',items:[]}));renderFind();
+ await Promise.all(jobs.map(async([name,fn],i)=>{let v,er=null;try{v=await fn(i)}catch(e){er=e}if(FRES!==RES)return;if(er){RES[i].state='err';RES[i].err=er.message}else{RES[i].items=v;RES[i].state='ok'}if(FT==='search')renderFind()}))}
 async function getBook(it,btn){if(it.lend){window.open(it.page,'_blank','noopener');return}if(fBusy)return;
  if(it.lg){fBusy=true;btn.disabled=true;let wl=null;try{wl=await navigator.wakeLock?.request('screen')}catch(e){}
   try{const r=await lgDownload(it,btn);it.got=r.m.id;btn.disabled=false;btn.textContent='打开';toast(`《${r.m.title}》已收入，共 ${r.n} 章${r.fail?`，${r.fail} 章没取到（可在「⋯」里更新章节补上）`:''}`);renderShelf()}
@@ -2883,7 +2896,7 @@ async function lgDownload(it,btn){const srcs=[it.lg,...(it.alts||[])],all=await 
  throw lastErr||new Error('书源不见了，重新导入一次')}
 /* 更新：补取新章节和上次没取到的 */
 /* ---------- 小说页：搜小说（只用阅读书源）、我的小说、检查更新 ---------- */
-const NV={q:'',items:[],state:'',prog:'',ck:false};
+const NV={q:'',items:[],state:'',prog:'',ck:false,mode:'all'};
 function renderNovel(enter){const el=$('#novel');if(!el)return;if(!LG){lgLoad().then(()=>renderNovel(enter));return}
  const can=lgCan(),src=LG.filter(x=>!x.why&&x.on!==false).length;
  const mine=(shelfMetas||[]).filter(m=>m.lg).sort((a,b)=>(b.last||0)-(a.last||0)||(b.added||0)-(a.added||0));
@@ -2894,13 +2907,13 @@ function renderNovel(enter){const el=$('#novel');if(!el)return;if(!LG){lgLoad().
  el.innerHTML=`<div class="nvtop"><h2 class="nvh">小说</h2><button class="ic" data-nvsrc>书源 ${src} 个 ›</button></div>`+
   (!can?`<p class="hint2">网页版连不上小说网站。在<button class="ic" data-nvsrc style="text-decoration:underline;min-height:0;padding:0">书源</button>里设好转发服务就能用，或在<b>青灯 App</b> 里用。已经收下的小说在这里照常读。</p>`
    :!src?`<p class="hint2">还没有能用的书源。把「阅读」App 的书源文件导入进来，就能在这里搜小说。</p><button class="btn ghost" data-nvsrc>导入书源</button>`
-   :`<form class="fform" id="nvForm"><input id="nvq" type="search" placeholder="搜小说：书名或作者" value="${esc(NV.q)}" enterkeyhint="search"><button class="btn">搜</button></form>`+
+   :`<form class="fform" id="nvForm"><input id="nvq" type="search" placeholder="搜小说：${smodePh(NV.mode==='all'?'':NV.mode)||'书名或作者'}" value="${esc(NV.q)}" enterkeyhint="search"><button class="btn">搜</button></form>${smodeHtml(NV.mode,'data-nvmode')}`+
     (NV.state==='wait'?`<p class="hint2">${esc(NV.prog||'正在搜…')}</p>`:NV.state==='done'&&!NV.items.length?`<p class="hint2">没搜到「${esc(NV.q)}」。换个写法，或者在书源里多开几个。</p>`:'')+res+(NV.items.length?`<p class="hint2" style="text-align:right"><button class="ic" data-nvclr>收起结果</button></p>`:''))+
   `<p class="fgroup"><span>我的小说 · ${mine.length} 本</span>${can&&mine.length?`<button class="ic" data-nvck>${NV.ck?'正在检查…':'检查更新'}</button>`:''}</p>`+
   (mine.length?mine.map(row).join(''):`<p class="hint2">从书源收下的小说会放在这里，可以检查有没有新章节。</p>`)}
-async function nvSearch(q){q=q.trim();if(!q)return;NV.q=q;NV.items=[];NV.state='wait';NV.prog='正在搜…';renderNovel();
+async function nvSearch(q){q=q.trim();if(!q)return;const tk=NV.tk=(NV.tk||0)+1;NV.q=q;NV.items=[];NV.state='wait';NV.prog='正在搜…';renderNovel();
  const ks=[sNorm(q)],ws=[q.split(/\s+/).map(sNorm).filter(x=>x.length>=2)].filter(w=>w.length>=2);let t=0;
- try{const rs=await lgSearch(q,(d,n,out)=>{NV.prog=`已搜 ${d} / ${n} 个书源，找到 ${out.length} 本`;if(Date.now()-t>400){t=Date.now();NV.items=rankRes(out.slice(),ks,ws).slice(0,30);renderNovel()}});NV.items=rankRes(rs,ks,ws).slice(0,30)}catch(e){NV.items=[]}
+ try{const rs=await lgSearch(q,(d,n,out)=>{if(NV.tk!==tk)return;NV.prog=`已搜 ${d} / ${n} 个书源，找到 ${out.length} 本`;if(Date.now()-t>400){t=Date.now();NV.items=rankRes(out.slice(),ks,ws,NV.mode).slice(0,30);renderNovel()}});if(NV.tk!==tk)return;NV.items=rankRes(rs,ks,ws,NV.mode).slice(0,30)}catch(e){if(NV.tk!==tk)return;NV.items=[]}
  NV.state='done';renderNovel()}
 /* 只取目录，数一数新章节，不下载 */
 async function nvCheck(quiet){if(NV.ck)return;NV.ck=true;renderNovel();const all=await lgLoad(),ms=(await allMeta()).filter(m=>m.lg);let i=0,found=0;
@@ -2909,6 +2922,7 @@ async function nvCheck(quiet){if(NV.ck)return;NV.ck=true;renderNovel();const all
 $('#novel').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='nvForm')nvSearch($('#nvq').value)});
 $('#novel').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.nvsrc!==undefined){e.stopPropagation();FT='src';openPanel('#finder');renderFind();return}
+ if(b.dataset.nvmode){e.stopPropagation();NV.mode=b.dataset.nvmode;const v=$('#nvq')?.value.trim();if(v)nvSearch(v);else renderNovel();return}
  if(b.dataset.nvck!==undefined){e.stopPropagation();nvCheck(false);return}
  if(b.dataset.nvclr!==undefined){e.stopPropagation();NV.items=[];NV.state='';renderNovel();return}
  if(b.dataset.nvup!==undefined){e.stopPropagation();const m=(await allMeta()).find(x=>x.id===b.dataset.nvup);if(m)await lgUpdate(m);return}
@@ -2940,9 +2954,9 @@ async function importSources(text){text=String(text).trim();
 function renderFind(){const b=$('#fBody');document.querySelectorAll('.ftabs button').forEach(x=>{x.setAttribute('aria-pressed',x.dataset.ft===FT);if(x.dataset.ft==='url')x.hidden=STANDALONE&&!DESK?.childProcess});
  if(!canNet()){b.innerHTML=`<p class="hint2">搜书和网址收书需要联网抓取，网页里的青灯做不到，请在<b>青灯桌面应用</b>或<b>青灯独立版</b>里使用。</p>`;return}
  if(FT==='search'){const on=[SRC.ws&&'维基文库',SRC.ia&&'互联网档案馆',SRC.gut&&'古登堡计划',...SRC.opds.filter(x=>x.on!==false).map(x=>x.name)].filter(Boolean);
-  b.innerHTML=`<form class="fform" id="fForm"><input id="fq" type="search" placeholder="书名、作者或关键词" value="${esc(FQ)}" enterkeyhint="search"><button class="btn">搜</button></form><p class="hint2" style="margin:0">在 ${esc(on.join('、')||'（没有打开的书源）')} 中搜索。中文古籍多在维基文库，扫描的老书在互联网档案馆，西方经典在古登堡计划。</p>`+
+  b.innerHTML=`<form class="fform" id="fForm"><input id="fq" type="search" placeholder="${smodePh(FMODE)}" value="${esc(FQ)}" enterkeyhint="search"><button class="btn">搜</button></form>${smodeHtml(FMODE,'data-smode')}<p class="hint2" style="margin:0">在 ${esc(on.join('、')||'（没有打开的书源）')} 中搜索。中文古籍多在维基文库，扫描的老书在互联网档案馆，西方经典在古登堡计划。</p>`+
   (FEX.length&&FRES.length?`<p class="hint2" style="margin:0">也搜了：${FEX.map(esc).join(' · ')}</p>`:'')+
-  (FRES.length&&FRES.every(g=>g.state!=='wait')&&!FRES.some(g=>g.items.some(it=>sScore(it,FKS,FWS)>=88))?`<p class="hint2">没找到书名或作者正好是「${esc(FQ)}」的书${FRES.some(g=>g.items.length)?'，下面是书名里带这几个字的':''}。这几个书源只收古籍和过了版权期的老书，近几十年的新书（比如《三体》）一般搜不到，有文件的话点「收书」放进来。${AI('find')?'':'名字记不准、或想用中文名搜外国书，可以先连接 Claude，它会帮你认出原名。'}</p>`:'')+
+  (FRES.length&&FRES.every(g=>g.state!=='wait')&&!FRES.some(g=>g.items.some(it=>sScore(it,FKS,FWS,FMODE)>=88))?`<p class="hint2">没找到${FMODE==='title'?'书名':FMODE==='author'?'作者':'书名或作者'}正好是「${esc(FQ)}」的书${FRES.some(g=>g.items.length)?'，下面是书名里带这几个字的':''}。这几个书源只收古籍和过了版权期的老书，近几十年的新书（比如《三体》）一般搜不到，有文件的话点「收书」放进来。${AI('find')?'':'名字记不准、或想用中文名搜外国书，可以先连接 Claude，它会帮你认出原名。'}</p>`:'')+
   FRES.map((g,gi)=>[g,gi]).sort((a,b)=>(!!b[0].items.length)-(!!a[0].items.length)).map(([g,gi])=>`<p class="fgroup">${esc(g.name)}${g.state==='wait'?' · '+esc(g.prog||'搜索中…'):g.state==='err'?' · 出错：'+esc(g.err||''):` · ${g.items.length} 本`}</p>`+g.items.map((it,ii)=>`<div class="fr"><div><b>${esc(it.title)}</b><small>${esc([it.author,it.info].filter(Boolean).join(' · '))}</small></div><div class="frb"><button class="ic" data-wg="${gi}" data-wi="${ii}">想读</button><button class="btn ghost" data-g="${gi}" data-i="${ii}">${it.lend?'去借阅':it.got?'打开':'收入'}</button></div></div>`).join('')).join('')}
  else if(FT==='url'){b.innerHTML=`<p class="hint2" style="margin-top:0">贴进网址，一行一个。青灯会抓取每页正文，合成一本书，一个网址一章。适合收长文、专栏和连载。</p><textarea id="fUrls" placeholder="https://…"></textarea><input class="fin" id="fUt" placeholder="书名（可不填，默认用第一页的标题）"><button class="btn" id="fGo">抓取成书</button><p class="hint2" id="fUs"></p>`}
  else{b.innerHTML=`<p class="fgroup" style="margin-top:0">公版书库</p><div class="fsrc"><button data-s="ws" aria-pressed="${!!SRC.ws}">维基文库 · 中文古籍与公版作品，整部装订</button><button data-s="ia" aria-pressed="${!!SRC.ia}">互联网档案馆 · 公开可下载的老书</button><button data-s="gut" aria-pressed="${!!SRC.gut}">古登堡计划 · 西方公版经典</button></div>
@@ -2971,6 +2985,7 @@ $('#bFind').onclick=()=>{openPanel('#finder');renderFind();setTimeout(()=>$('#fq
 $('#fClose').onclick=()=>closePanels();
 $('#finder').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
  if(t.dataset.ft){FT=t.dataset.ft;renderFind();return}
+ if(t.dataset.smode){FMODE=t.dataset.smode;try{localStorage.setItem('shijuan.smode',FMODE)}catch(e){}const v=$('#fq')?.value.trim();if(v)doSearch(v);else renderFind();return}
  if(t.dataset.wg!==undefined){const it=FRES[+t.dataset.wg]?.items[+t.dataset.wi];if(it){addWant(it.title,it.author);t.textContent='已记';t.disabled=true}return}
  if(t.dataset.g!==undefined){const it=FRES[+t.dataset.g]?.items[+t.dataset.i];if(!it)return;if(it.got){const m=shelfMetas.find(x=>x.id===it.got);closePanels();if(m)openBook(m);return}getBook(it,t);return}
  if(t.id==='fGo'){urlBook(t);return}
