@@ -930,7 +930,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
 
 <script>
 let SAFE=false;try{const n=+(localStorage.getItem('shijuan.bootFail')||0);SAFE=n>=2;localStorage.setItem('shijuan.bootFail',String(n+1));setTimeout(()=>{try{localStorage.setItem('shijuan.bootFail','0')}catch(e){}},12000)}catch(e){}
-const BUILD='12-15 11:15';
+const BUILD='12-15 11:21';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_NATIVE?'青灯 App':window.SHIJUAN_STANDALONE?'青灯独立版':window.claude?'青灯 · Claude 版':'青灯网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
@@ -2513,20 +2513,37 @@ async function wsSearch(q,qs,mode,ks){if(mode==='author')return wsAuthor(qs,ks);
 function wsClean(html){const d=new DOMParser().parseFromString(html,'text/html');
  d.querySelectorAll('.ws-noexport,.mw-editsection,#headerContainer,#headertemplate,.wst-header,.header_notes,.licenseContainer,.wst-license,.ambox,.noprint,sup.reference,.references,.mw-references-wrap,.navbox,.wst-navbox,.mw-empty-elt,style,script,link,table.metadata').forEach(e=>e.remove());
  return d.body.innerHTML.replace(/<(\/?)h[12]\b/gi,'<$1h3')}
-async function wsImport(title,onp){const main=await wsApi({action:'parse',page:title,prop:'text',redirects:'1',disableeditsection:'1',disablelimitreport:'1'});
+const wsT=href=>{try{return decodeURIComponent(String(href).slice(6).split('#')[0]).replace(/_/g,' ')}catch(e){return''}};
+/* 页面上像目录的链接：独占一行（列表项、表格格子、短段落）的站内作品链接，按出现顺序 */
+function wsToc(html,real){const d=new DOMParser().parseFromString(html,'text/html');
+ d.querySelectorAll('#headerContainer,#headertemplate,.wst-header,.header_notes,.licenseContainer,.wst-license,.navbox,.wst-navbox,sup.reference,.references,.mw-references-wrap,.ambox,.noprint,table.metadata,.mw-editsection').forEach(e=>e.remove());
+ const out=[],seen=new Set();
+ for(const a of d.querySelectorAll('a[href^="/wiki/"]')){const t=wsT(a.getAttribute('href'));if(!t||t===real||seen.has(t))continue;
+  if(/^[^/]*[:：]/.test(t)&&!t.startsWith(real))continue;/* 别的名字空间（作者:、Category: 等） */
+  const blk=a.closest('li,dd,td,p,div,h2,h3,h4')||a.parentElement;const bt=(blk?.textContent||'').replace(/\s+/g,'');const at=a.textContent.replace(/\s+/g,'');
+  if(!at||bt.length>at.length+16)continue;seen.add(t);out.push({t,name:a.textContent.trim()})}
+ return out}
+async function wsImport(title,onp,depth=0){const main=await wsApi({action:'parse',page:title,prop:'text|categories|templates',redirects:'1',disableeditsection:'1',disablelimitreport:'1'});
  const real=main.parse?.title||title,mhtml=main.parse?.text||'';if(!mhtml)throw new Error('维基文库没有这一页');
- const d=new DOMParser().parseFromString(mhtml,'text/html');const seen=new Set(),subs=[];
- for(const a of d.querySelectorAll('a[href^="/wiki/"]')){let t='';try{t=decodeURIComponent(a.getAttribute('href').slice(6).split('#')[0]).replace(/_/g,' ')}catch(e){}if(t.startsWith(real+'/')&&!seen.has(t)){seen.add(t);subs.push(t)}}
- if(subs.length<2){let cont={};do{const j=await wsApi({action:'query',list:'allpages',apprefix:real+'/',apnamespace:'0',aplimit:'500',...cont});for(const p of j.query?.allpages||[])if(!seen.has(p.title)){seen.add(p.title);subs.push(p.title)}cont=j.continue||null}while(cont&&subs.length<3000);
-  subs.sort((a,b)=>a.localeCompare(b,'zh-Hans-CN',{numeric:true}))}
+ /* 版本页（如「史記」只列出几个版本）：挑一个有正文的版本，点校本优先 */
+ const isVer=(main.parse.categories||[]).some(c=>/版本页|版本頁|消歧/.test(c.category))||(main.parse.templates||[]).some(t=>/^Template:(Versions|Disambig|消歧)/i.test(t.title));
+ if(isVer&&depth<2){const d=new DOMParser().parseFromString(mhtml,'text/html');const vs=[...new Set([...d.querySelectorAll('a[href^="/wiki/"]')].map(a=>wsT(a.getAttribute('href'))).filter(t=>t&&t!==real&&!t.includes('/')&&(t.startsWith(real+' (')||t.startsWith(real+'（')||t.startsWith(real+'(')))) ];
+  const pick=vs.find(t=>/點校|点校/.test(t))||vs.find(t=>/武英殿|通行|程甲|程乙/.test(t))||vs.find(t=>!/四庫全書|四库全书/.test(t))||vs[0];
+  if(pick)return wsImport(pick,onp,depth+1)}
+ /* 章节：先看页面上的目录（子页面和单独成篇的页面都算），没有再找子页面 */
+ let subs=wsToc(mhtml,real).filter(x=>!/^(Portal|Wikisource|Help|Special)/i.test(x.t));
+ {const sp=subs.filter(x=>x.t.startsWith(real+'/'));if(sp.length>=2&&sp.length>=subs.length*.6)subs=sp}
+ if(subs.length<2){subs=[];const seen=new Set();let cont={};do{const j=await wsApi({action:'query',list:'allpages',apprefix:real+'/',apnamespace:'0',aplimit:'500',...cont});for(const p of j.query?.allpages||[])if(!seen.has(p.title)){seen.add(p.title);subs.push({t:p.title})}cont=j.continue||null}while(cont&&subs.length<3000);
+  subs.sort((a,b)=>a.t.localeCompare(b.t,'zh-Hans-CN',{numeric:true}))}
+ const name=x=>x.t.startsWith(real+'/')?x.t.slice(real.length+1).replace(/\//g,' · '):(x.name||x.t).replace(/\s*[（(][^）)]*[）)]\s*$/,'');
  const chs=[];
  if(!subs.length)chs.push({title:real,html:wsClean(mhtml)});
  else{const intro=wsClean(mhtml),introText=new DOMParser().parseFromString(intro,'text/html').body.textContent.replace(/\s+/g,'');if(introText.length>300&&introText.length>subs.length*40)chs.push({title:'卷首',html:intro});
   const out=new Array(subs.length);let done=0,i=0;
-  const worker=async()=>{while(i<subs.length){const k=i++;try{const j=await wsApi({action:'parse',page:subs[k],prop:'text',disableeditsection:'1',disablelimitreport:'1'});out[k]=wsClean(j.parse?.text||'')}catch(e){out[k]=`<p>这一章没取到：${esc(e.message)}</p>`}onp&&onp(++done,subs.length)}};
+  const worker=async()=>{while(i<subs.length){const k=i++;try{const j=await wsApi({action:'parse',page:subs[k].t,prop:'text',redirects:'1',disableeditsection:'1',disablelimitreport:'1'});out[k]=wsClean(j.parse?.text||'')}catch(e){out[k]=`<p>这一章没取到：${esc(e.message)}</p>`}onp&&onp(++done,subs.length)}};
   await Promise.all([worker(),worker(),worker(),worker()]);
-  subs.forEach((t,k)=>chs.push({title:t.slice(real.length+1).replace(/\//g,' · '),html:out[k]}))}
- const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(real)}</title></head><body>`+chs.map(c=>`<h2>${esc(c.title)}</h2>`+c.html).join('')+'</body></html>';
+  subs.forEach((x,k)=>chs.push({title:name(x),html:out[k]}))}
+ const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(real.replace(/\s*[（(][^）)]*[）)]\s*$/,''))}</title></head><body>`+chs.map(c=>`<h2>${esc(c.title)}</h2>`+c.html).join('')+'</body></html>';
  return new File([html],safeName(real)+'.html',{type:'text/html'})}
 
 /* 互联网档案馆：只取公开可下载（非借阅）的文本 */
