@@ -20,7 +20,7 @@ rep('<title>青灯</title>','<title>青灯</title>\n<script>window.SHIJUAN_STAND
 # 3. 没有网络字体时，优先用系统里可能有的思源宋体
 rep('"Noto Serif SC","Songti SC"','"Noto Serif SC","Noto Serif CJK SC","Source Han Serif SC","Songti SC"',0)
 # 4. 版本号、组件改为本地
-STAMP=time.strftime('%m-%d %H:%M');s,nb=re.subn(r"const BUILD='[^']*'","const BUILD='"+STAMP+"'",s,count=1);assert nb==1
+STAMP=time.strftime('%m-%d %H:%M:%S');s,nb=re.subn(r"const BUILD='[^']*'","const BUILD='"+STAMP+"'",s,count=1);assert nb==1
 rep("const CDN='https://cdnjs.cloudflare.com/ajax/libs/';","const CDN='vendor/';")
 # 5. 独立版的说明文字
 rep("'同步：在手机和电脑上都打开青灯，读到哪一页、夹了哪些书签会自动跟过去。书的文件本身不上传，所以两边各收一次同一个文件即可。","'数据：书、进度、划线都只存在这台设备里。书架底部的「备份全部」能把它们打成一个 zip，换设备时用「从备份恢复」带过去。")
