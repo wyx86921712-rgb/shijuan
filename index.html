@@ -686,6 +686,10 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
  #shelf[data-tab=lib] main .sh{margin-top:4px!important;border-top:0!important;padding-top:0!important}
  /* 记录 */
  #shelf[data-tab=rec] :is(#cont,#strip,#recent,main .sh,#cats,#grid,#poem,#smenu){display:none!important}
+ /* 小说 */
+ #novel{display:none;margin-top:0}
+ #shelf[data-tab=nov] #novel{display:block}
+ #shelf[data-tab=nov] :is(#cont,#strip,#recent,#gjNow,main .sh,#cats,#grid,#rec,#recH,#poem,.note,#smenu,#gjRec){display:none!important}
  #shelf[data-tab=rec] .tabh{display:block;font-size:22px;font-weight:600;letter-spacing:.3em;margin:8px 0 4px}
  #shelf[data-tab=rec] .rec{border:0!important;background:none!important;padding:0!important;margin-top:0!important}
  #shelf[data-tab=rec] .rec summary{display:none}
@@ -697,6 +701,20 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
 
 /* ===== 手机首页两种风格：古籍（默认）与海报；电脑仍是单页 ===== */
 #gjNow,#gjRec{display:none}
+#novel{margin-top:40px}
+.nvtop{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:8px 0 14px}
+.nvh{font-size:22px;font-weight:600;letter-spacing:.3em;margin:0}
+.nvtop .ic{font-size:13px;color:var(--mute);min-height:40px}
+#novel .fgroup{display:flex;align-items:center;justify-content:space-between}
+#novel .fgroup .ic{font-size:12px;letter-spacing:.1em;color:var(--mute);min-height:36px}
+.nvr{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.nvr .book{flex:1;min-width:0;text-align:left;display:block;background:none;padding:0}
+.nvr .book b{display:block;font-size:16px;font-weight:600;line-height:1.45;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nvr .book small{display:block;color:var(--mute);font-size:12.5px;margin-top:3px}
+.nvr .nw{color:#b8352a;font-size:12px;letter-spacing:.06em;flex:none}
+.nvr .ic{font-size:13px;color:var(--mute);flex:none;min-height:40px}
+.nvr .btn{min-height:36px;padding:0 14px;font-size:13px;flex:none}
+#novel .hint2{color:var(--mute);font-size:13px;line-height:1.85;margin:6px 0}
 @media (max-width:700px){
  html[data-home] #shelf[data-tab=now] :is(#cont,#strip,#recent,#poem){display:none!important}
  html[data-home] #shelf[data-tab=now] #gjNow{display:block}
@@ -819,6 +837,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
  <nav class="tabbar" id="tabbar" aria-label="页面">
   <button data-pg="now" aria-label="在读"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5c3-1 6-1 9 1 3-2 6-2 9-1v13c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path d="M12 6.5v13"/></svg><span>在读</span></button>
   <button data-pg="lib" aria-label="书架"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="4" height="16" rx=".6"/><rect x="8.5" y="6" width="4" height="14" rx=".6"/><path d="M14.2 7.4l3.6-1 3.4 12.9-3.6 1z"/><path d="M2.5 20.5h19"/></svg><span>书架</span></button>
+  <button data-pg="nov" aria-label="小说"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M7 4h10.5A1.5 1.5 0 0 1 19 5.5V18a2 2 0 0 1-2 2H7"/><path d="M7 4a2 2 0 0 0-2 2v1.5h4V6a2 2 0 0 0-2-2z"/><path d="M7 20a2 2 0 0 1-2-2v-1h4v1a2 2 0 0 1-2 2"/><path d="M11 9h5M11 12.5h5"/></svg><span>小说</span></button>
   <button data-pg="rec" aria-label="记录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><circle cx="12" cy="14.5" r="1.6" fill="currentColor" stroke="none"/></svg><span>记录</span></button>
  </nav>
  <div class="wrap"><div class="bktip" id="bkTip" role="status" hidden></div></div>
@@ -828,6 +847,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
   <div class="smenu" id="smenu" hidden></div>
   <div class="cats" id="cats"></div>
   <div class="grid" id="grid"></div>
+  <section id="novel" aria-label="小说"></section>
   <section id="gjRec"></section>
   <h2 class="tabh" id="recH">读书记录</h2>
   <details class="rec" id="rec"><summary><b>读书记录</b><span>日历 · 每日目标 · 温故生词</span></summary><section class="dash" id="dash"></section></details>
@@ -909,7 +929,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
 
 <script>
 let SAFE=false;try{const n=+(localStorage.getItem('shijuan.bootFail')||0);SAFE=n>=2;localStorage.setItem('shijuan.bootFail',String(n+1));setTimeout(()=>{try{localStorage.setItem('shijuan.bootFail','0')}catch(e){}},12000)}catch(e){}
-const BUILD='12-15 10:08';
+const BUILD='12-15 10:12';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_NATIVE?'青灯 App':window.SHIJUAN_STANDALONE?'青灯独立版':window.claude?'青灯 · Claude 版':'青灯网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
@@ -1537,7 +1557,7 @@ async function renderShelf(){
   const nn=list.filter(m=>catMatch(m,'_none'));if(nn.length)rows.push([cs.length?'未分类':'全部书',cs.length?'_none':'all',nn]);
   const MAX=18;G.innerHTML=rows.map(([t,f,ms2])=>`<section class="srow"><div class="rh"><h3>${esc(t)}<small>${ms2.length}</small></h3>${f&&ms2.length>3?`<button class="more" data-cat="${esc(f)}">全部 ›</button>`:''}</div><div class="rs">${ms2.slice(0,MAX).map(cell).join('')}${ms2.length>MAX?`<button class="tail" data-cat="${esc(f)}">还有 ${ms2.length-MAX} 本 ›</button>`:''}</div></section>`).join('')+(cs.length?'':`<p class="empty-shelf" style="padding:0">给书分了类，这里会按类一排一排放。可以点上面的「自动归类」。</p>`)}
  else G.innerHTML=list.map(cell).join('');
- shelfMetas=ms;renderDash([...ms,...ghosts]);renderGj([...ms,...ghosts]);setTimeout(stoLine,300);
+ shelfMetas=ms;renderDash([...ms,...ghosts]);renderGj([...ms,...ghosts]);renderNovel();setTimeout(stoLine,300);
 }
 $('#find').addEventListener('input',renderShelf);
 {let lpT=0,lpOn=false,x0=0,y0=0;const G=$('#grid'),stop=()=>clearTimeout(lpT);
@@ -2232,7 +2252,7 @@ function renderGj(all){const gj=GJ();document.documentElement.dataset.home=gj?'g
  else{let bars='',mx=1;const ws=[];const mon=new Date(today);mon.setDate(today.getDate()-((today.getDay()+6)%7));for(let i=0;i<7;i++){const d=new Date(mon);d.setDate(mon.getDate()+i);const m=Math.round((tot[dkey(d)]||0)/60);ws.push([m,+d===+today,d>today]);mx=Math.max(mx,m)}
   bars=ws.map(([m,t,f],i)=>`<span class="${t?'t':''}${f?' f':''}"><i style="height:${m?Math.max(6,Math.round(m/mx*60)):3}px"></i><em>${'一二三四五六日'[i]}</em></span>`).join('');
   $('#gjRec').innerHTML=`<div class="pr"><p class="prn"><b class="num">${tm}</b><small>分钟 · 今天</small></p><p class="prg">${goal?`目标 ${goal} 分钟`:''}</p><div class="prw">${bars}</div><div class="pr3"><div><b class="num">${streak}</b><span>连续天数</span></div><div><b class="num">${fin}</b><span>今年读完</span></div><div><b class="num">${wk?Math.round(wk/60):0}</b><span>近 7 天分钟</span></div></div></div>`}}
-function setPg(t,top=true){VIEW.tab=t;saveView();const sh=$('#shelf');sh.dataset.tab=t;if(t==='rec')$('#rec').open=true;
+function setPg(t,top=true){VIEW.tab=t;saveView();const sh=$('#shelf');sh.dataset.tab=t;if(t==='nov')setTimeout(()=>renderNovel(true),0);if(t==='rec')$('#rec').open=true;
  for(const b of document.querySelectorAll('#tabbar [data-pg]'))b.toggleAttribute('aria-current',b.dataset.pg===t),b.dataset.pg===t&&b.setAttribute('aria-current','page');
  const m=$('#smenu');if(m)m.hidden=true;if(top)scrollTo({top:0})}
 setPg(VIEW.tab||'now',false);
@@ -2853,6 +2873,38 @@ async function lgDownload(it,btn){const srcs=[it.lg,...(it.alts||[])],all=await 
   catch(e){lastErr=e}}
  throw lastErr||new Error('书源不见了，重新导入一次')}
 /* 更新：补取新章节和上次没取到的 */
+/* ---------- 小说页：搜小说（只用阅读书源）、我的小说、检查更新 ---------- */
+const NV={q:'',items:[],state:'',prog:'',ck:false};
+function renderNovel(enter){const el=$('#novel');if(!el)return;if(!LG){lgLoad().then(()=>renderNovel(enter));return}
+ const can=lgCan(),src=LG.filter(x=>!x.why&&x.on!==false).length;
+ const mine=(shelfMetas||[]).filter(m=>m.lg).sort((a,b)=>(b.last||0)-(a.last||0)||(b.added||0)-(a.added||0));
+ if(enter&&can&&mine.length&&!NV.ck&&mine.some(m=>Date.now()-(m.lg.ck||0)>6*3600000))nvCheck(true);
+ for(const it of NV.items)if(!it.got){const h=mine.find(m=>sNorm(m.title)===sNorm(it.title)&&(!it.author||!m.author||sNorm(m.author)===sNorm(it.author)));if(h)it.got=h.id}
+ const res=NV.items.map((it,i)=>`<div class="nvr"><div class="book"><b>${esc(it.title)}</b><small>${esc([it.author,it.info].filter(Boolean).join(' · '))}</small></div><button class="btn ghost" data-nvg="${i}">${it.got?'打开':'收入'}</button></div>`).join('');
+ const row=m=>{const ch=Math.min((m.pos?.ch||0)+1,m.nch||1),nw=m.lg.newN||0;return`<div class="nvr"><button class="book" data-open="${esc(m.id)}" aria-label="打开《${esc(m.title)}》"><b>${esc(m.title)}</b><small>${esc(m.author||'佚名')} · ${m.last?`读到第 ${ch} 章 / 共 ${m.nch} 章`:`未读 · 共 ${m.nch} 章`}${m.lg.fail?.length?` · ${m.lg.fail.length} 章没取到`:''}</small></button>${nw>0?`<span class="nw">新 ${nw} 章</span>`:''}${can?`<button class="ic" data-nvup="${esc(m.id)}">更新</button>`:''}<button class="ic" data-menu="${esc(m.id)}" aria-label="管理《${esc(m.title)}》">⋯</button></div>`};
+ el.innerHTML=`<div class="nvtop"><h2 class="nvh">小说</h2><button class="ic" data-nvsrc>书源 ${src} 个 ›</button></div>`+
+  (!can?`<p class="hint2">网页版连不上小说网站，搜小说和更新章节请在<b>青灯 App</b> 里用。已经收下的小说在这里照常读。</p>`
+   :!src?`<p class="hint2">还没有能用的书源。把「阅读」App 的书源文件导入进来，就能在这里搜小说。</p><button class="btn ghost" data-nvsrc>导入书源</button>`
+   :`<form class="fform" id="nvForm"><input id="nvq" type="search" placeholder="搜小说：书名或作者" value="${esc(NV.q)}" enterkeyhint="search"><button class="btn">搜</button></form>`+
+    (NV.state==='wait'?`<p class="hint2">${esc(NV.prog||'正在搜…')}</p>`:NV.state==='done'&&!NV.items.length?`<p class="hint2">没搜到「${esc(NV.q)}」。换个写法，或者在书源里多开几个。</p>`:'')+res+(NV.items.length?`<p class="hint2" style="text-align:right"><button class="ic" data-nvclr>收起结果</button></p>`:''))+
+  `<p class="fgroup"><span>我的小说 · ${mine.length} 本</span>${can&&mine.length?`<button class="ic" data-nvck>${NV.ck?'正在检查…':'检查更新'}</button>`:''}</p>`+
+  (mine.length?mine.map(row).join(''):`<p class="hint2">从书源收下的小说会放在这里，可以检查有没有新章节。</p>`)}
+async function nvSearch(q){q=q.trim();if(!q)return;NV.q=q;NV.items=[];NV.state='wait';NV.prog='正在搜…';renderNovel();
+ const ks=[sNorm(q)],ws=[q.split(/\s+/).map(sNorm).filter(x=>x.length>=2)].filter(w=>w.length>=2);let t=0;
+ try{const rs=await lgSearch(q,(d,n,out)=>{NV.prog=`已搜 ${d} / ${n} 个书源，找到 ${out.length} 本`;if(Date.now()-t>400){t=Date.now();NV.items=rankRes(out.slice(),ks,ws).slice(0,30);renderNovel()}});NV.items=rankRes(rs,ks,ws).slice(0,30)}catch(e){NV.items=[]}
+ NV.state='done';renderNovel()}
+/* 只取目录，数一数新章节，不下载 */
+async function nvCheck(quiet){if(NV.ck)return;NV.ck=true;renderNovel();const all=await lgLoad(),ms=(await allMeta()).filter(m=>m.lg);let i=0,found=0;
+ const worker=async()=>{while(i<ms.length){const m=ms[i++];const x=all.find(y=>y.u===m.lg.u);if(!x)continue;try{const {chs}=await withTimeout(lgToc(x,m.lg.bookUrl),60000);m.lg.newN=Math.max(0,chs.length-(m.lg.n||0));m.lg.ck=Date.now();if(m.lg.newN)found++;await putMeta(m)}catch(e){}}};
+ await Promise.all([worker(),worker(),worker()]);NV.ck=false;renderShelf();if(!quiet||found)toast(found?`${found} 本有新章节`:'都是最新的')}
+$('#novel').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='nvForm')nvSearch($('#nvq').value)});
+$('#novel').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.nvsrc!==undefined){e.stopPropagation();FT='src';openPanel('#finder');renderFind();return}
+ if(b.dataset.nvck!==undefined){e.stopPropagation();nvCheck(false);return}
+ if(b.dataset.nvclr!==undefined){e.stopPropagation();NV.items=[];NV.state='';renderNovel();return}
+ if(b.dataset.nvup!==undefined){e.stopPropagation();const m=(await allMeta()).find(x=>x.id===b.dataset.nvup);if(m)await lgUpdate(m);return}
+ if(b.dataset.nvg!==undefined){e.stopPropagation();const it=NV.items[+b.dataset.nvg];if(!it)return;if(it.got){const m=(await allMeta()).find(x=>x.id===it.got);if(m)openBook(m);return}
+  await getBook(it,b);renderNovel();return}});
 async function lgUpdate(m){const all=await lgLoad(),x=all.find(y=>y.u===m.lg?.u);if(!x){toast('这本书的书源不在了，重新导入书源后再试');return}
  if(!lgCan()){toast('更新章节要在青灯 App 或电脑上用');return}
  busy(true,'正在取目录…');try{const {chs}=await lgToc(x,m.lg.bookUrl);if(!chs.length)throw new Error('目录是空的');
@@ -2862,7 +2914,7 @@ async function lgUpdate(m){const all=await lgLoad(),x=all.find(y=>y.u===m.lg?.u)
   const sub=want.map(i=>chs[i]);const got=await lgFetchChs(x,sub,0,(d,n)=>busy(true,`正在取新章节 · ${d} / ${n}`));
   const merged=chs.map((c,i)=>{const w=want.indexOf(i);if(w>=0)return{t:c.t,html:got[w]||(have[i]?.html.includes(LGFAIL)?null:have[i]?.html)||null};return{t:have[i].t,html:have[i].html,raw:true}});
   const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(m.title)}</title></head><body>`+merged.map((c,i)=>`<h2 id="lg-${i}">${c.raw?c.t:esc(c.t)}</h2>`+(c.html||`<p>${LGFAIL}</p>`)).join('')+'</body></html>';
-  await putBook(m.id,new Blob([html],{type:'text/html'}));const newN=chs.length-(m.lg.n||0);m.lg={...m.lg,n:chs.length,fail:merged.map((c,i)=>c.html?-1:i).filter(i=>i>=0),t:Date.now()};m.nch=chs.length;await putMeta(m);
+  await putBook(m.id,new Blob([html],{type:'text/html'}));const newN=chs.length-(m.lg.n||0);m.lg={...m.lg,newN:0,ck:Date.now(),n:chs.length,fail:merged.map((c,i)=>c.html?-1:i).filter(i=>i>=0),t:Date.now()};m.nch=chs.length;await putMeta(m);
   busy(false);const fixed=want.length-Math.max(0,newN)-m.lg.fail.length;toast(`${newN>0?`新增 ${newN} 章`:'没有新章节'}${fixed>0?`，补上 ${fixed} 章`:''}${m.lg.fail.length?`，还有 ${m.lg.fail.length} 章没取到`:''}`);renderShelf()}
  catch(e){busy(false);toast('更新没成功：'+(e.message||e))}}
 
