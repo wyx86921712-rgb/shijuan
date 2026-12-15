@@ -901,7 +901,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
 <section class="panel" id="finder" aria-label="找书"><div class="fh"><b>找书</b><div class="ftabs"><button data-ft="search">搜书</button><button data-ft="url">网址收书</button><button data-ft="src">书源</button></div><button class="ic" id="fClose">关闭</button></div><div class="fb" id="fBody"></div></section>
 <section class="panel" id="finish" role="dialog" aria-label="读完了"><p class="fk">读完了</p><b id="fnT"></b><p class="stat" id="fnA"></p><div class="fns" id="fnS"></div><p class="fnr" id="fnR"></p><div class="acts"><button class="btn ghost" id="fnRev">写一句读后感</button><button class="btn" id="fnBack">回到书架</button></div></section>
 <section class="panel" id="year" aria-label="年度回顾"><div class="fh"><b>年度回顾</b><div class="ftabs" id="yTabs"></div><button class="ic" id="yClose">关闭</button></div><div class="fb yb"><img id="yImg" alt="年度回顾海报"><div class="acts"><button class="btn" id="ySave">保存图片</button><span class="stat">海报只在本机生成，不会上传。</span></div></div></section>
-<div id="bookPop" hidden><b id="bpT"></b><p class="stat" id="bpS"></p><div class="bpCats" id="bpCats"></div><form id="bpNew"><input id="bpIn" placeholder="新建一个分类" maxlength="12" enterkeyhint="done"><button class="ic" type="submit">添加</button></form><div class="row2"><button class="ic" id="bpDone"></button><button class="ic" id="bpPriv"></button></div><div class="row2"><button class="ic" id="bpDel">移出书架</button><button class="btn" id="bpOk">完成</button></div></div>
+<div id="bookPop" hidden><b id="bpT"></b><p class="stat" id="bpS"></p><div class="bpCats" id="bpCats"></div><form id="bpNew"><input id="bpIn" placeholder="新建一个分类" maxlength="12" enterkeyhint="done"><button class="ic" type="submit">添加</button></form><div class="row2"><button class="ic" id="bpDone"></button><button class="ic" id="bpPriv"></button></div><div class="row2" id="bpLgRow" hidden><button class="ic" id="bpLg">更新章节</button></div><div class="row2"><button class="ic" id="bpDel">移出书架</button><button class="btn" id="bpOk">完成</button></div></div>
 <div id="hlPop" hidden><q id="hlQ"></q><div class="row2"><div class="cols" id="hlCols"></div><button class="ic" id="hlDel">删除</button></div><textarea id="hlNote" placeholder="写下此刻的想法…"></textarea><div class="row2"><span class="stat" id="hlWhen"></span><button class="btn" id="hlOk">完成</button></div></div>
 <section class="panel" id="review" role="dialog" aria-label="温习生词"><div class="rtop"><span id="rvBook"></span><span id="rvCount"></span></div><p class="w" id="rvW"></p><p class="rd" id="rvRd"></p><p class="ctx" id="rvCtx"></p><p class="mean" id="rvMean"></p><button class="btn" id="rvShow">显示释义</button><div class="grades" id="rvGrades" hidden><button data-g="0">忘了<small>十分钟后</small></button><button data-g="1">模糊<small id="g1"></small></button><button data-g="2">记得<small id="g2"></small></button><button data-g="3">容易<small id="g3"></small></button></div><button class="ic" id="rvDel" style="align-self:center;color:var(--mute);font-size:13px">从生词本移除</button></section><div id="selPop" hidden><q id="selQ"></q><p id="selT"></p><button id="selX" aria-label="关闭">×</button></div>
 <div id="iv" role="dialog" aria-label="看图"><img id="ivImg" alt=""><div class="ivb"><span id="ivCap"></span><button id="ivX">关闭</button></div></div>
@@ -909,7 +909,7 @@ body{background:radial-gradient(130% 52% at 50% -8%,var(--glow),#0000 62%) no-re
 
 <script>
 let SAFE=false;try{const n=+(localStorage.getItem('shijuan.bootFail')||0);SAFE=n>=2;localStorage.setItem('shijuan.bootFail',String(n+1));setTimeout(()=>{try{localStorage.setItem('shijuan.bootFail','0')}catch(e){}},12000)}catch(e){}
-const BUILD='12-15 09:40';
+const BUILD='12-15 10:08';
 const ERRS=[];function reportErr(e){if(e==null)return;const m=String(e.message||e.reason&&e.reason.message||e.reason||e).slice(0,160);if(!m||m==='undefined'||m==='[object Object]')return;console.error(e);if(ERRS.includes(m))return;ERRS.push(m);const v=document.getElementById('verLine');if(v)v.dataset.err='出错：'+ERRS.join('；');try{verLine()}catch(x){}}
 addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
 function verLine(){const v=document.getElementById('verLine');if(!v)return;v.textContent=(window.SHIJUAN_NATIVE?'青灯 App':window.SHIJUAN_STANDALONE?'青灯独立版':window.claude?'青灯 · Claude 版':'青灯网页版')+' · 版本 '+BUILD+(v.dataset.err?' · '+v.dataset.err:'')}
@@ -1350,6 +1350,7 @@ async function importFiles(list,opt={}){
   const isPdf=/\.pdf$/i.test(f.name)||new TextDecoder('latin1').decode(new Uint8Array(await f.slice(0,5).arrayBuffer().catch(()=>new ArrayBuffer(0))))==='%PDF-';
   if(!isPdf){const zb=await zipBackup(f).catch(()=>null);if(zb){tok.free=true;busy(false);await restoreBackup(zb);return}}
   let buf=null;try{if(!isPdf)buf=await f.arrayBuffer()}catch(e){st.fail.push([f.name,'读不到这个文件（如果在 iCloud 里，先在「文件」App 里点开下载好再收）']);return}
+  if(/\.json$/i.test(f.name)){const lg=lgParse(decode(buf));if(lg){tok.free=true;busy(false);await lgImport(lg);return}}
   const zb=!isPdf&&/\.zip$/i.test(f.name)?await isBackup(buf).catch(()=>false):false;if(zb){tok.free=true;busy(false);await restoreBackup(zb);return}
   const arc=isPdf?null:await unpackArchive(f,buf,opt.depth||0);
   if(arc){tok.free=true;if(!arc.length){st.fail.push([f.name,'压缩包里没有认得的书']);return}
@@ -2274,7 +2275,7 @@ async function catEdit(c){const n=await askText(`重命名分类「${c}」。清
  saveCats();saveView();renderShelf()}
 async function openBookPop(id,el){const gh=id.startsWith('g:')?ghosts.find(x=>x.id===id):null;const m=gh||(await allMeta()).find(x=>x.id===id);if(!m)return;bpId=id;bpTags=[...(m.tags||[])];
  $('#bpT').textContent=m.title;$('#bpS').textContent=[m.author||'佚名',FMT[m.type]||'',`读了 ${Math.round(prog(m)*100)}%`].join(' · ');
- $('#bpCats').hidden=$('#bpNew').hidden=$('#bpPriv').hidden=$('#bpDone').hidden=!!gh;$('#bpDone').textContent=m.doneAt?'取消读完':'标记为读完';$('#bpDel').textContent=gh?'从云端删除':'移出书架';$('#bpOk').textContent=gh?'关闭':'完成';
+ $('#bpCats').hidden=$('#bpNew').hidden=$('#bpPriv').hidden=$('#bpDone').hidden=!!gh;$('#bpDone').textContent=m.doneAt?'取消读完':'标记为读完';$('#bpDel').textContent=gh?'从云端删除':'移出书架';$('#bpLgRow').hidden=!m.lg||!!gh;$('#bpOk').textContent=gh?'关闭':'完成';
  renderBp();positionPop($('#bookPop'),el.getBoundingClientRect())}
 function renderBp(){const cats=allCats([...shelfMetas,...ghosts]);for(const t of bpTags)if(t!=='私密'&&!cats.includes(t))cats.push(t);$('#bpPriv').textContent=bpTags.includes('私密')?'取消私密':'设为私密（平时隐藏）';
  $('#bpCats').innerHTML=cats.length?cats.map(c=>`<button data-t="${esc(c)}" aria-pressed="${bpTags.includes(c)}">${esc(c)}</button>`).join(''):'<span class="stat">还没有分类，在下面新建一个。</span>'}
@@ -2284,6 +2285,7 @@ $('#bpOk').onclick=async()=>{const id=bpId;$('#bookPop').hidden=true;if(!id||id.
  if(JSON.stringify(m.tags||[])!==JSON.stringify(bpTags)){m.tags=bpTags.slice(0,10);m.tagsT=Date.now();await putMeta(m);queuePush(m,500)}renderShelf()};
 $('#bpPriv').onclick=async()=>{if(!bpTags.includes('私密')&&!pinH()){if(!await setPin())return;PRIV=true}bpTags=bpTags.includes('私密')?bpTags.filter(x=>x!=='私密'):[...bpTags,'私密'];renderBp()};
 $('#bpDone').onclick=async()=>{const id=bpId;const m=(await allMeta()).find(x=>x.id===id);if(!m)return;const now=Date.now();m.doneAt=m.doneAt?0:now;m.doneT=now;await putMeta(m);if(M&&M.id===id){M.doneAt=m.doneAt;M.doneT=now}queuePush(m,500);if(m.doneAt)wantDone(m.title);$('#bpDone').textContent=m.doneAt?'取消读完':'标记为读完';toast(m.doneAt?`《${m.title}》记为读完`:'已取消读完');renderShelf()};
+$('#bpLg').onclick=async()=>{const id=bpId;$('#bookPop').hidden=true;const m=(await allMeta()).find(x=>x.id===id);if(m?.lg)lgUpdate(m)};
 $('#bpDel').onclick=()=>{const id=bpId;$('#bookPop').hidden=true;removeBook(id)};
 document.addEventListener('pointerdown',e=>{const bp=$('#bookPop');if(!bp.hidden&&!bp.contains(e.target)&&!e.target.closest('[data-menu]'))bp.hidden=true});
 async function aiClassify(){const SA=AI('cat');if(!SA)return localClassify();const ms=(await allMeta()).filter(m=>!(m.tags||[]).length&&m.id!=='sample').slice(0,80);if(!ms.length){toast('每本书都已有分类');return}
@@ -2459,6 +2461,7 @@ async function netGet(url,auth){if(!/^https?:\/\//i.test(url))throw new Error('�
   const tmp=(await DESK.os.tmpdir())+'/shijuan-'+Date.now()+Math.random().toString(36).slice(2,6);
   const args=['-sSL','--fail','--max-time','150','--compressed','-A','Mozilla/5.0 (Macintosh; Intel Mac OS X) Shijuan/1.0','-o',tmp,url];if(auth&&auth.user)args.unshift('-u',`${auth.user}:${auth.pass||''}`);
   try{await curl(args);return await DESK.fs.readFile(tmp)}finally{DESK.fs.rm(tmp,{force:true}).catch(()=>{})}}
+ if(LGNAT()){const hd={};if(auth&&auth.user)hd.Authorization='Basic '+btoa(unescape(encodeURIComponent(auth.user+':'+(auth.pass||''))));return (await netReq({url,headers:hd})).u8}
  if(!STANDALONE)throw new Error('这里不能联网');
  const h={};if(auth&&auth.user)h.Authorization='Basic '+btoa(unescape(encodeURIComponent(auth.user+':'+(auth.pass||''))));
  let r;try{r=await fetch(url,{headers:h,redirect:'follow'})}catch(e){const er=new Error('连不上：这个书源不允许网页直接访问，或响应太慢');er.cors=true;throw er}
@@ -2546,7 +2549,10 @@ function shelfHit(m,qv){const k=sNorm(qv);if(!k)return true;const tt=sNorm(m.tit
  if(hay.includes(k))return true;if(pyHit(hay,k))return true;
  if(/^[a-z]{2,6}$/.test(k)&&pyOf(tt).ini.startsWith(k))return true;
  return k.length>=3&&(sSim(tt,k)>=.7||sSim(sNorm(m.author),k)>=.7)}
-function sSim(a,k){if(!a||!k)return 0;a=a.slice(0,80);const n=a.length,m=k.length;let prev=new Array(m+1).fill(0);for(let i=1;i<=n;i++){const cur=[0];for(let j=1;j<=m;j++)cur[j]=a[i-1]===k[j-1]?prev[j-1]+1:Math.max(prev[j],cur[j-1]);prev=cur}return prev[m]/Math.max(m,n-m-4)}
+function sLcs(a,k){a=a.slice(0,80);const n=a.length,m=k.length;let prev=new Array(m+1).fill(0);for(let i=1;i<=n;i++){const cur=[0];for(let j=1;j<=m;j++)cur[j]=a[i-1]===k[j-1]?prev[j-1]+1:Math.max(prev[j],cur[j-1]);prev=cur}return prev[m]}
+function sSim(a,k){if(!a||!k)return 0;return sLcs(a,k)/Math.max(k.length,a.length-k.length-4)}
+/* 两头都要像：李春江 不算 春江；外国人名只比姓（陀思妥耶夫斯基） */
+function sSim2(t,k){if(!t||!k)return 0;const segs=[t,String(t).split(/[·・]/).pop()];return Math.max(...segs.map(x=>sNorm(x)).filter(Boolean).map(x=>sLcs(x,k)/Math.max(x.length,k.length)))}
 /* 把搜的词补全：纠错、外文原名、中文译名。连了 Claude 就问 Claude；没连就借维基百科的条目和跨语言链接 */
 const wpStrip=t=>String(t||'').replace(/\s*[（(][^）)]*[）)]\s*$/,'').trim();
 async function wpHits(host,q,ll){const j=await withTimeout(netJson(`https://${host}/w/api.php?`+new URLSearchParams({action:'query',generator:'search',gsrsearch:q,gsrlimit:'4',gsrinfo:'suggestion',prop:'langlinks',lllang:ll,redirects:'1',format:'json',formatversion:'2',origin:'*'})),7000);
@@ -2557,7 +2563,7 @@ function pySplit(t){if(!PYS)PYS=new Set(PYD.split('|').map(x=>x.match(/^[a-z]+/)
  const best=new Array(t.length+1).fill(null);best[0]=[];for(let i=0;i<t.length;i++){if(!best[i])continue;for(let L=6;L>=1;L--){const w=t.slice(i,i+L);if(w.length===L&&PYS.has(w)&&(!best[i+L]||best[i+L].length>best[i].length+1))best[i+L]=[...best[i],w]}}
  const b=best[t.length];return b&&b.length>=2?b.join(' '):''}
 async function expandWp(q,ks){const cjk=hasHan(q),host=cjk?'zh.wikipedia.org':'en.wikipedia.org',ll=cjk?'en':'zh';
- const best=(ps,th)=>{let b=null,bs=0;for(const p of ps){const v=Math.max(...ks.map(k=>sSim(sNorm(p.t),k)))+(p.ll?.01:0);if(v>bs){bs=v;b=p}}return bs>=th?b:null};
+ const best=(ps,th)=>{let b=null,bs=0;for(const p of ps){const v=Math.max(...ks.map(k=>sSim2(p.t,k)))+(p.ll?.01:0);if(v>bs){bs=v;b=p}}return bs>=th?b:null};
  /* 读音对得上的：中文名的拼音和搜的词（或它的拼音）一样 */
  const K=cjk?pyOf(sNorm(q)).full:sNorm(q).replace(/[^a-z]/g,'');
  const byPy=ps=>K.length>=4&&(ps.find(p=>p.ll&&pyOf(sNorm(cjk?p.ll:p.ll)).full===K)||(cjk&&ps.find(p=>p.ll&&sSim(pyOf(sNorm(p.ll)).full,K)>=.85)));
@@ -2594,11 +2600,16 @@ async function doSearch(q){q=q.trim();FQ=q;if(!q)return;const jobs=[];
  if(SRC.ia)jobs.push(['互联网档案馆',async()=>{const a=rankRes(await iaSearch(q,qs),ks,ws);if(a.filter(it=>sScore(it,ks,ws)>=88).length>=5)return a;return [...a,...rankRes(await iaSearch(q,qs,true).catch(()=>[]),ks,ws).slice(0,12)]}]);
  const en=qs.find(x=>!/[\u4e00-\u9fff]/.test(x));
  if(SRC.gut)jobs.push(['古登堡计划',en?rk(()=>gutSearch(en)):async()=>[]]);
- for(const src of SRC.opds.filter(x=>x.on!==false))jobs.push([src.name,()=>opdsSearch(src,q)]);/* 自建书源自己的排序可信，不再过滤 */
+ for(const src of SRC.opds.filter(x=>x.on!==false))jobs.push([src.name,()=>opdsSearch(src,q)]);
+ /* 阅读书源：一边搜一边显示 */
+ if(lgCan()&&(await lgLoad()).some(x=>!x.why&&x.on!==false)){let t=0;jobs.push(['阅读书源',async i=>{const rs=await lgSearch(q,(d,n,out)=>{FRES[i].prog=`已搜 ${d} / ${n} 个书源`;if(Date.now()-t>400){t=Date.now();FRES[i].items=rankRes(out.slice(),ks,ws);if(FT==='search')renderFind()}});return rankRes(rs,ks,ws)}])}/* 自建书源自己的排序可信，不再过滤 */
  if(!jobs.length){FRES=[];renderFind();toast('先在「书源」里打开至少一个书源');return}
  FRES=jobs.map(([name])=>({name,state:'wait',items:[]}));renderFind();
- await Promise.all(jobs.map(async([name,fn],i)=>{try{FRES[i].items=await fn();FRES[i].state='ok'}catch(e){FRES[i].state='err';FRES[i].err=e.message}if(FT==='search')renderFind()}))}
-async function getBook(it,btn){if(it.lend){window.open(it.page,'_blank','noopener');return}if(fBusy)return;fBusy=true;btn.disabled=true;btn.textContent='下载中…';
+ await Promise.all(jobs.map(async([name,fn],i)=>{try{FRES[i].items=await fn(i);FRES[i].state='ok'}catch(e){FRES[i].state='err';FRES[i].err=e.message}if(FT==='search')renderFind()}))}
+async function getBook(it,btn){if(it.lend){window.open(it.page,'_blank','noopener');return}if(fBusy)return;
+ if(it.lg){fBusy=true;btn.disabled=true;let wl=null;try{wl=await navigator.wakeLock?.request('screen')}catch(e){}
+  try{const r=await lgDownload(it,btn);it.got=r.m.id;btn.disabled=false;btn.textContent='打开';toast(`《${r.m.title}》已收入，共 ${r.n} 章${r.fail?`，${r.fail} 章没取到（可在「⋯」里更新章节补上）`:''}`);renderShelf()}
+  catch(e){btn.disabled=false;btn.textContent='重试';toast('没取下来：'+(e.message||e))}finally{fBusy=false;try{wl?.release()}catch(e){}}return}fBusy=true;btn.disabled=true;btn.textContent='下载中…';
  try{let file;
   if(it.ws){file=await wsImport(it.title,(i,n)=>{btn.textContent=`${i}/${n}`})}
   else{let {url,ext}=it;if(it.ia){const r=await iaResolve(it.ia);url=r.url;ext=r.ext}
@@ -2626,10 +2637,242 @@ async function urlBook(btn){const urls=$('#fUrls').value.split(/\s+/).map(x=>x.t
  st.textContent='正在装订…';const m=await importFiles([new File([html],safeName(title)+'.html',{type:'text/html'})],{silent:true});btn.disabled=false;
  st.textContent=m?`已收入《${m.title}》，共 ${urls.length} 章`:'没有成功';if(m){$('#fUrls').value='';$('#fUt').value='';renderShelf()}}
 
+/* ---------- 「阅读」（Legado）书源：按书源里的规则去网站搜书、取目录、取正文，装订成一本书 ----------
+   支持的规则：默认写法（class.xx@tag.a@href）、@css:、JSONPath（$.）、XPath（//）、## 正则替换、&& || %% 组合、{{}} 模板。
+   规则里要运行 JavaScript 的书源不支持（不在青灯里跑别人写的脚本），导入时会标出来 */
+const LGNAT=()=>window.SHIJUAN_NATIVE&&window.webkit?.messageHandlers?.shijuan;
+const lgCan=()=>!!(LGNAT()||DESK?.childProcess);
+/* 联网，带方法、请求头、请求体；返回字节和最终网址 */
+async function netReq(o){const url=o.url;if(!/^https?:\/\//i.test(url))throw new Error('只支持 http(s) 网址');
+ const NAT=LGNAT(),hd=o.headers||{};
+ if(NAT){const b64=o.body!=null?btoa(String.fromCharCode(...new TextEncoder().encode(o.body))):undefined;
+  const r=await NAT.postMessage({cmd:'fetch',url,method:o.method||'GET',headers:hd,body:b64});
+  if(!r)throw new Error('没有回应');if(r.status>=400)throw new Error(`网站返回 ${r.status}`);
+  const bin=atob(r.b64||''),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);return{u8,url:r.url||url,ct:r.ct||''}}
+ if(DESK?.childProcess){if(!await libReady(true))throw new Error('没有获准联网');
+  const tmp=(await DESK.os.tmpdir())+'/shijuan-'+Date.now()+Math.random().toString(36).slice(2,6);
+  const args=['-sSL','--fail','--max-time','40','--compressed','-A','Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15','-o',tmp];
+  if(o.method&&o.method!=='GET')args.push('-X',o.method);for(const [k,v] of Object.entries(hd))args.push('-H',`${k}: ${v}`);if(o.body!=null)args.push('--data-binary',o.body);args.push(url);
+  try{await curl(args);return{u8:await DESK.fs.readFile(tmp),url,ct:''}}finally{DESK.fs.rm(tmp,{force:true}).catch(()=>{})}}
+ let r;try{r=await fetch(url,{method:o.method||'GET',headers:hd,body:o.body,redirect:'follow'})}catch(e){const er=new Error('连不上：网页版不能访问这个网站，请在青灯 App 里用');er.cors=true;throw er}
+ if(!r.ok)throw new Error(`网站返回 ${r.status}`);return{u8:new Uint8Array(await r.arrayBuffer()),url:r.url||url,ct:r.headers.get('content-type')||''}}
+/* 按网页声明的编码解码；没声明的先试 UTF-8，不对再按 GBK */
+function lgDecode(u8,ct,cs){let c=cs||(ct.match(/charset=["']?([\w-]+)/i)||[])[1];
+ if(!c){const head=new TextDecoder('latin1').decode(u8.subarray(0,4096));c=(head.match(/<meta[^>]+charset=["']?([\w-]+)/i)||[])[1]}
+ if(c){try{return new TextDecoder(/^gb/i.test(c)?'gb18030':c).decode(u8)}catch(e){}}
+ try{return new TextDecoder('utf-8',{fatal:true}).decode(u8)}catch(e){return new TextDecoder('gb18030').decode(u8)}}
+/* GBK 网址编码（有的书源要求搜索词按 GBK 编码） */
+let GBKE=null;
+function gbkEnc(s){if(!GBKE){GBKE=new Map();const d=new TextDecoder('gbk');for(let a=0x81;a<=0xfe;a++)for(let b=0x40;b<=0xfe;b++){if(b===0x7f)continue;const c=d.decode(new Uint8Array([a,b]));if(c.length===1&&c!=='\ufffd'&&!GBKE.has(c))GBKE.set(c,'%'+a.toString(16).toUpperCase()+'%'+b.toString(16).toUpperCase())}}
+ let o='';for(const ch of s){const g=GBKE.get(ch);o+=g||encodeURIComponent(ch)}return o}
+const lgEnc=(s,cs)=>cs&&/^gb/i.test(cs)?gbkEnc(s):encodeURIComponent(s);
+
+/* --- 规则 --- */
+const lgJs=r=>/<js>|@js:|^\s*:|java\.|\{\{[^}]*\b(java|cookie|source|book)\b/i.test(String(r||''));
+function lgCtx(text,url){const t=String(text).trim();if(/^[\[{]/.test(t)){try{return{json:JSON.parse(t),url}}catch(e){}}return{node:new DOMParser().parseFromString(text,'text/html'),url}}
+const isJsonCtx=c=>c&&c.json!==undefined;
+/* 顶层按 && || %% 拆开（不拆 [] 和 {} 里的） */
+function lgSplit(rule){const out=[];let depth=0,cur='',op=null;
+ for(let i=0;i<rule.length;i++){const ch=rule[i];if('[{('.includes(ch))depth++;else if(']})'.includes(ch))depth=Math.max(0,depth-1);
+  const two=rule.slice(i,i+2);if(!depth&&(two==='&&'||two==='||'||two==='%%')){out.push(cur);cur='';op=op||two;i++;continue}cur+=ch}
+ out.push(cur);return{parts:out.map(x=>x.trim()).filter(Boolean),op}}
+/* 取下标：.0 .-1 !0:1 [0,2] [1:3] [!0] */
+function lgIndex(list,spec){if(!spec)return list;const n=list.length,fix=i=>i<0?n+i:i;
+ let m=spec.match(/^\.(-?\d+)$/);if(m){const i=fix(+m[1]);return list[i]?[list[i]]:[]}
+ m=spec.match(/^!([\d:\-]+)$/);if(m){const ex=new Set(m[1].split(':').map(x=>fix(+x)));return list.filter((_,i)=>!ex.has(i))}
+ m=spec.match(/^\[(!?)(.*)\]$/);if(m){const set=new Set();for(const p of m[2].split(',')){const r=p.split(':').map(x=>x.trim());
+   if(r.length===1&&r[0]!==''){set.add(fix(+r[0]))}else{const a=r[0]===''?0:fix(+r[0]),b=r[1]===''||r[1]===undefined?n-1:fix(+r[1]),st=+(r[2]||1)||1;if(a<=b)for(let i=a;i<=b;i+=st)set.add(i);else for(let i=a;i>=b;i-=st)set.add(i)}}
+  if(m[1])return list.filter((_,i)=>!set.has(i));return [...set].filter(i=>i>=0&&i<n).map(i=>list[i])}
+ return list}
+function lgSel(el,seg){const out=[];
+ const m=seg.match(/^(class|id|tag|text|children)(?:\.([^.!\[]+(?:\s[^.!\[]+)*))?((?:\.-?\d+)|(?:![\d:\-]+)|(?:\[.*\]))?$/);
+ if(m){const [,ty,name,idx]=m;let l=[];
+  if(ty==='children')l=[...(el.children||[])];
+  else if(ty==='class')l=[...el.getElementsByClassName(name)];
+  else if(ty==='id')l=[...el.querySelectorAll('[id="'+name.replace(/"/g,'')+'"]')];
+  else if(ty==='tag')l=[...el.getElementsByTagName(name)];
+  else if(ty==='text')l=[...el.querySelectorAll('*')].filter(x=>x.textContent.includes(name)&&![...x.children].some(c=>c.textContent.includes(name)));
+  return lgIndex(l,idx)}
+ const m2=seg.match(/^(.*?)((?:\[[-\d,:!\s]*\])|(?:\.-?\d+))?$/);let css=m2?m2[1]:seg,idx=m2?m2[2]:'';
+ if(!css){css=seg;idx=''}
+ try{return lgIndex([...el.querySelectorAll(css)],idx)}catch(e){return out}}
+const BLOCK=/^(P|DIV|BR|LI|H[1-6]|TR|DD|DT|SECTION|ARTICLE|BLOCKQUOTE|PRE)$/;
+function lgText(el){let o='';const walk=n=>{for(const c of n.childNodes){if(c.nodeType===3)o+=c.nodeValue;else if(c.nodeType===1){if(/^(SCRIPT|STYLE|NOSCRIPT)$/.test(c.tagName))continue;if(c.tagName==='BR'){o+='\n';continue}const b=BLOCK.test(c.tagName);if(b)o+='\n';walk(c);if(b)o+='\n'}}};walk(el);return o.replace(/\u00a0/g,' ').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim()}
+function lgGet(el,g){if(!el)return'';if(typeof el==='string')return el;if(el.nodeType===2)return el.value;if(el.nodeType===3)return el.nodeValue;
+ switch(g){case'text':return lgText(el);case'textNodes':return [...el.childNodes].filter(c=>c.nodeType===3).map(c=>c.nodeValue.trim()).filter(Boolean).join('\n');
+  case'ownText':return [...el.childNodes].filter(c=>c.nodeType===3).map(c=>c.nodeValue).join('').trim();case'html':{const c=el.cloneNode(true);c.querySelectorAll?.('script,style').forEach(x=>x.remove());return c.innerHTML}case'all':return el.outerHTML;
+  default:return el.getAttribute?.(g)||''}}
+/* JSONPath 的常用子集 */
+function lgJson(obj,path){path=path.replace(/^@json:/,'').trim();if(!path.startsWith('$'))path='$.'+path;let cur=[obj];let i=1;
+ const keys=v=>v&&typeof v==='object'?(Array.isArray(v)?v:Object.values(v)):[];
+ const deep=(v,k,acc)=>{if(v&&typeof v==='object'){if(!Array.isArray(v)&&k in v)acc.push(v[k]);for(const x of keys(v))deep(x,k,acc)}return acc};
+ while(i<path.length){if(path.startsWith('..',i)){i+=2;const m=path.slice(i).match(/^[\w\u4e00-\u9fff$-]+|^\*/);const k=m?m[0]:'';i+=k.length;cur=cur.flatMap(v=>k==='*'?keys(v):deep(v,k,[]));continue}
+  if(path[i]==='.'){i++;const m=path.slice(i).match(/^[\w\u4e00-\u9fff$-]+|^\*/);const k=m?m[0]:'';i+=k.length;cur=cur.flatMap(v=>k==='*'?keys(v):v!=null&&typeof v==='object'&&k in v?[v[k]]:[]);continue}
+  if(path[i]==='['){const j=path.indexOf(']',i);const inner=path.slice(i+1,j).trim();i=j+1;
+   if(inner==='*'){cur=cur.flatMap(keys);continue}
+   if(/^['"]/.test(inner)){const ks=inner.split(',').map(x=>x.trim().replace(/^['"]|['"]$/g,''));cur=cur.flatMap(v=>ks.filter(k=>v&&typeof v==='object'&&k in v).map(k=>v[k]));continue}
+   if(inner.startsWith('?')){const fm=inner.match(/@\.([\w]+)\s*(==|!=)\s*['"]?([^'")]*)['"]?/);cur=cur.flatMap(keys).filter(x=>!fm||(fm[2]==='=='?String(x?.[fm[1]])===fm[3]:String(x?.[fm[1]])!==fm[3]));continue}
+   cur=cur.flatMap(v=>Array.isArray(v)?lgIndex(v,'['+inner+']'):[]);continue}
+  i++}
+ return cur.filter(v=>v!==undefined)}
+/* 一条规则（不含组合），返回元素或值的数组 */
+function lgOne(ctx,node,rule,str){rule=rule.trim();if(!rule)return[];
+ if(isJsonCtx(ctx)&&(typeof node!=='object'||node===null||!node.nodeType)){
+  if(/^@css:|^@xpath:/.test(rule))return[];
+  const r=lgJson(node,rule.replace(/^@json:/,''));return str?r.flatMap(v=>Array.isArray(v)?v:[v]).map(v=>v&&typeof v==='object'?JSON.stringify(v):String(v)):r.flatMap(v=>Array.isArray(v)?v:[v])}
+ if(rule.startsWith('@json:')||/^\$[.\[]/.test(rule)){/* 网页里嵌着 JSON 的少见，跳过 */return[]}
+ if(rule.startsWith('@xpath:')||/^\/[\/\w(@*]/.test(rule)){let xp=rule.replace(/^@xpath:/,'').trim();const doc=node.ownerDocument||node;if(node.nodeType===1&&xp.startsWith('/'))xp='.'+xp;const out=[];
+  try{const r=doc.evaluate(xp,node,null,XPathResult.ORDERED_NODE_SNAPSHOT_TYPE,null);for(let i=0;i<r.snapshotLength;i++)out.push(r.snapshotItem(i))}catch(e){}
+  return str?out.map(n=>n.nodeType===1?lgText(n):(n.nodeValue||n.value||'')):out}
+ let css=rule.startsWith('@css:'),body=css?rule.slice(5):rule;
+ let parts=body.split('@');let getter=null;
+ if(str&&parts.length>1){getter=parts.pop().trim()}else if(str){if(css){getter='text'}else{getter=null}}
+ let cur=[node];
+ if(css){if(parts.join('@').trim()){try{cur=cur.flatMap(n=>[...n.querySelectorAll(parts.join('@'))])}catch(e){cur=[]}}}
+ else for(const seg0 of parts){let seg=seg0.trim();if(!seg)continue;cur=cur.flatMap(n=>lgSel(n,seg))}
+ if(!str)return cur;
+ if(getter===null){/* 只有一个片段又要字符串：当作取文字 */
+  if(parts.length===1&&/^(text|textNodes|ownText|html|all|href|src)$/.test(parts[0])){return [lgGet(node,parts[0])]}
+  return cur.map(n=>lgText(n))}
+ return cur.map(n=>lgGet(n,getter)).filter(x=>x!=null)}
+/* 规则末尾的 ##正则##替换（###表示只换第一个） */
+function lgRegex(rule){const i=rule.indexOf('##');if(i<0)return[rule,null];const body=rule.slice(0,i),rest=rule.slice(i+2).split('##');return[body,{re:rest[0],to:rest[1]||'',one:rest.length>2}]}
+function lgApplyRe(s,rx){if(!rx||!rx.re)return s;try{return s.replace(new RegExp(rx.re,rx.one?'':'g'),rx.to.replace(/\$(\d)/g,'$$$1'))}catch(e){return s}}
+/* 去掉 @put/@get */
+const lgClean=r=>String(r||'').replace(/@put:\{[^}]*\}/g,'').replace(/@get:\{[^}]*\}/g,'');
+function lgEls(ctx,node,rule){rule=lgClean(rule).trim();if(!rule)return[];let rev=false;if(rule.startsWith('-')){rev=true;rule=rule.slice(1)}if(rule.startsWith('+'))rule=rule.slice(1);
+ const {parts,op}=lgSplit(rule);let out=[];
+ if(op==='||'){for(const p of parts){const r=lgOne(ctx,node,p,false);if(r.length){out=r;break}}}
+ else if(op==='%%'){const ls=parts.map(p=>lgOne(ctx,node,p,false));const n=Math.max(...ls.map(l=>l.length));for(let i=0;i<n;i++)for(const l of ls)if(l[i]!==undefined)out.push(l[i])}
+ else out=parts.flatMap(p=>lgOne(ctx,node,p,false));
+ return rev?out.reverse():out}
+function lgStrs(ctx,node,rule){rule=lgClean(rule).trim();if(!rule)return[];
+ /* 模板：https://x/{{$.id}}/ 或 {$.id} */
+ if(/\{\{.+?\}\}/.test(rule)){const [b,rx]=lgRegex(rule);const s=b.replace(/\{\{(.+?)\}\}/g,(_,r)=>lgStrs(ctx,node,r)[0]||'');return[lgApplyRe(s,rx)]}
+ if(isJsonCtx(ctx)&&/\{\$\.[^}]+\}/.test(rule)&&!/^\$/.test(rule)){const [b,rx]=lgRegex(rule);return[lgApplyRe(b.replace(/\{(\$\.[^}]+)\}/g,(_,r)=>lgStrs(ctx,node,r)[0]||''),rx)]}
+ const [b,rx]=lgRegex(rule);if(!b.trim()&&rx){const base=typeof node==='string'?node:node&&node.nodeType?lgText(node.body||node):JSON.stringify(node);return[lgApplyRe(base,rx)]}
+ const {parts,op}=lgSplit(b);let out=[];
+ if(op==='||'){for(const p of parts){const r=lgOne(ctx,node,p,true).filter(x=>String(x).trim());if(r.length){out=r;break}}}
+ else if(op==='%%'){const ls=parts.map(p=>lgOne(ctx,node,p,true));const n=Math.max(...ls.map(l=>l.length));for(let i=0;i<n;i++)for(const l of ls)if(l[i]!==undefined)out.push(l[i])}
+ else out=parts.flatMap(p=>lgOne(ctx,node,p,true));
+ return out.map(x=>lgApplyRe(String(x),rx))}
+const lgStr=(ctx,node,rule)=>lgStrs(ctx,node,rule).join('\n').trim();
+const lgOneLine=s=>s.replace(/\s+/g,' ').trim();
+const lgAbs=(u,base)=>{u=String(u||'').trim().replace(/,\s*\{[\s\S]*\}\s*$/,'');if(!u)return'';try{return new URL(u,base).href}catch(e){return u}};
+
+/* --- 书源本身 --- */
+const lgBase=s=>String(s.bookSourceUrl||'').split('#')[0].trim();
+function lgHeaders(s){const h=s.header;if(!h||lgJs(h))return{};try{const o=typeof h==='string'?JSON.parse(h):h;const out={};for(const [k,v] of Object.entries(o||{}))if(!/^(user-agent|host|content-length)$/i.test(k))out[k]=String(v);return out}catch(e){return{}}}
+/* 能不能用：要运行脚本、不是文字书源、没有搜索地址的都不行 */
+function lgCheck(s){if(!s||typeof s!=='object'||!s.bookSourceUrl)return'不是书源';if(s.bookSourceType&&+s.bookSourceType!==0)return'不是文字书（有声、漫画或文件）';
+ if(!s.searchUrl)return'不能搜索';if(lgJs(s.searchUrl))return'搜索要运行脚本';
+ const rs=s.ruleSearch||{},rt=s.ruleToc||{},rc=s.ruleContent||{},ri=s.ruleBookInfo||{};
+ const need=[[rs.bookList,'搜索结果'],[rs.name,'书名'],[rs.bookUrl,'书的地址'],[rt.chapterList,'目录'],[rt.chapterName,'章节名'],[rt.chapterUrl,'章节地址'],[rc.content,'正文']];
+ for(const [r,n] of need){if(n!=='书的地址'&&n!=='章节地址'&&!String(r||'').trim())return`缺少「${n}」规则`;if(lgJs(r))return`「${n}」要运行脚本`}
+ if(lgJs(ri.tocUrl)||lgJs(ri.init))return'书页规则要运行脚本';if(lgJs(rt.nextTocUrl)||lgJs(rc.nextContentUrl))return'翻页规则要运行脚本';
+ return''}
+/* 搜索地址：url,{"method":"POST","body":"k={{key}}","charset":"gbk"} */
+function lgUrl(s,tpl,vars){tpl=String(tpl||'').trim();let opt={};const k=tpl.search(/,\s*\{/);
+ if(k>0){try{opt=JSON.parse(tpl.slice(k+1).trim().replace(/\{\{(.+?)\}\}/g,(_,e)=>'@@'+e+'@@'))}catch(e){opt={}}tpl=tpl.slice(0,k)}
+ const cs=opt.charset||'';const sub=t=>String(t||'').replace(/\{\{(.+?)\}\}|@@(.+?)@@/g,(_,a,b)=>{const e=(a||b).trim();
+  if(/^key$|\bkey\b/.test(e))return lgEnc(vars.key||'',cs);
+  if(/^page$/.test(e))return String(vars.page||1);const pm=e.match(/^\(?\s*page\s*([+-])\s*(\d+)\s*\)?$/);if(pm)return String((vars.page||1)+(pm[1]==='+'?1:-1)*+pm[2]);
+  const m2=e.match(/^\(?\s*\(?page\s*-\s*1\)?\s*\*\s*(\d+)\s*\)?$/);if(m2)return String(((vars.page||1)-1)*+m2[1]);return''});
+ /* <a,b> 分页写法：取第一页 */
+ tpl=tpl.replace(/<([^,>]*),([^>]*)>/g,(_,a,b)=>(vars.page||1)<=1?a:b);
+ const url=lgAbs(sub(tpl),lgBase(s)+'/');const body=opt.body!=null?sub(typeof opt.body==='string'?opt.body:JSON.stringify(opt.body)):undefined;
+ const hd={...lgHeaders(s),...(opt.headers&&typeof opt.headers==='object'?opt.headers:{})};if(body!=null&&!Object.keys(hd).some(x=>/content-type/i.test(x)))hd['Content-Type']=/^\s*[{\[]/.test(body)?'application/json':'application/x-www-form-urlencoded';
+ return{url,method:(opt.method||(body!=null?'POST':'GET')).toUpperCase(),headers:hd,body,charset:cs}}
+async function lgFetch(s,req){const r=await withTimeout(netReq(req),30000);const text=lgDecode(r.u8,r.ct,req.charset);return lgCtx(text,r.url||req.url)}
+const lgRoot=c=>isJsonCtx(c)?c.json:c.node;
+
+/* 存放：书源可能有几千个，放在单独的数据库里 */
+let LG=null;
+function lgDb(){return new Promise((res,rej)=>{const q=indexedDB.open('shijuan-lg',1);q.onupgradeneeded=()=>q.result.createObjectStore('src',{keyPath:'u'});q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function lgLoad(){if(LG)return LG;try{const db=await lgDb();LG=await new Promise(r=>{const q=db.transaction('src').objectStore('src').getAll();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([])})}catch(e){LG=[]}return LG}
+async function lgSave(list){const db=await lgDb();await new Promise((res,rej)=>{const t=db.transaction('src','readwrite'),st=t.objectStore('src');st.clear();for(const x of list)st.put(x);t.oncomplete=res;t.onerror=()=>rej(t.error)});LG=list}
+/* 从文本里认出「阅读」书源：数组、单个对象，或 {bookSources:[…]} */
+function lgParse(text){let d;try{d=JSON.parse(String(text).replace(/^\uFEFF/,''))}catch(e){return null}
+ const arr=Array.isArray(d)?d:Array.isArray(d?.bookSources)?d.bookSources:Array.isArray(d?.data)?d.data:d&&d.bookSourceUrl?[d]:null;
+ if(!arr||!arr.some(x=>x&&typeof x==='object'&&x.bookSourceUrl))return null;return arr.filter(x=>x&&x.bookSourceUrl)}
+async function lgImport(arr){const cur=await lgLoad(),map=new Map(cur.map(x=>[x.u,x]));let n=0,ok=0;
+ for(const s of arr){const u=lgBase(s)+'#'+String(s.bookSourceName||'');const why=lgCheck(s);const old=map.get(u);map.set(u,{u,s,why,on:old?old.on:(s.enabled!==false)});n++;if(!why)ok++}
+ await lgSave([...map.values()]);toast(`导入了 ${n} 个阅读书源，其中 ${ok} 个能用`);return{n,ok}}
+
+/* --- 搜书 --- */
+async function lgSearchOne(x,q){const s=x.s,rs=s.ruleSearch||{};const req=lgUrl(s,s.searchUrl,{key:q,page:1});const c=await lgFetch(s,req),root=lgRoot(c);
+ const list=lgEls(c,root,rs.bookList);return list.slice(0,30).map(el=>{const name=lgOneLine(lgStr(c,el,rs.name));if(!name)return null;
+  const bu=rs.bookUrl?lgAbs(lgStr(c,el,rs.bookUrl).split('\n')[0],c.url):c.url;
+  return{title:name,author:lgOneLine(lgStr(c,el,rs.author||'')).replace(/^(作者|作\s*者)[:：\s]*/,''),last:lgOneLine(lgStr(c,el,rs.lastChapter||'')).slice(0,30),src:String(s.bookSourceName||lgBase(s)),lg:{u:x.u,bookUrl:bu}}}).filter(Boolean)}
+async function lgSearch(q,onp){const all=(await lgLoad()).filter(x=>!x.why&&x.on!==false);if(!all.length)return[];
+ const out=[],seen=new Map();let i=0,done=0;
+ const worker=async()=>{while(i<all.length){const x=all[i++];try{const rs=await withTimeout(lgSearchOne(x,q),20000);for(const it of rs){const k=sNorm(it.title)+'|'+sNorm(it.author);const ex=seen.get(k);if(ex){ex.alts.push(it.lg);continue}it.alts=[];it.info=`${it.src}${it.last?' · 最新：'+it.last:''}`;seen.set(k,it);out.push(it)}for(const it of out)if(it.alts.length)it.info=`${it.src} 等 ${it.alts.length+1} 个书源${it.last?' · 最新：'+it.last:''}`;{}}catch(e){}onp&&onp(++done,all.length,out)}};
+ await Promise.all(Array.from({length:Math.min(6,all.length)},worker));return out}
+
+/* --- 目录与正文 --- */
+async function lgToc(x,bookUrl,onp){const s=x.s,ri=s.ruleBookInfo||{},rt=s.ruleToc||{};
+ let c=await lgFetch(s,{url:bookUrl,headers:lgHeaders(s)}),root=lgRoot(c);
+ if(ri.init&&!lgJs(ri.init)){const e=lgEls(c,root,ri.init)[0];if(e)root=e}
+ const info={name:lgOneLine(lgStr(c,root,ri.name||'')),author:lgOneLine(lgStr(c,root,ri.author||'')).replace(/^(作者|作\s*者)[:：\s]*/,''),intro:lgStr(c,root,ri.intro||'').slice(0,2000),cover:lgAbs(lgStr(c,root,ri.coverUrl||'').split('\n')[0],c.url)};
+ const tu=ri.tocUrl?lgAbs(lgStr(c,root,ri.tocUrl).split('\n')[0],c.url):'';
+ if(tu&&tu!==c.url){c=await lgFetch(s,{url:tu,headers:lgHeaders(s)});root=lgRoot(c)}
+ const chs=[],seenPage=new Set([c.url]);let pages=0;
+ for(;;){const els=lgEls(c,root,rt.chapterList);for(const el of els){const t=lgOneLine(lgStr(c,el,rt.chapterName));const u=rt.chapterUrl?lgAbs(lgStr(c,el,rt.chapterUrl).split('\n')[0],c.url):'';if(t||u)chs.push({t:t||'第 '+(chs.length+1)+' 章',u})}
+  onp&&onp(chs.length);if(!rt.nextTocUrl||++pages>300)break;
+  const nx=lgStrs(c,root,rt.nextTocUrl).map(u=>lgAbs(u,c.url)).filter(u=>u&&!seenPage.has(u));if(!nx.length)break;
+  /* 一次给出好几页的，依次取 */
+  const rest=nx.slice(1);seenPage.add(nx[0]);c=await lgFetch(s,{url:nx[0],headers:lgHeaders(s)});root=lgRoot(c);
+  for(const u of rest){if(seenPage.has(u))continue;seenPage.add(u);const c2=await lgFetch(s,{url:u,headers:lgHeaders(s)});for(const el of lgEls(c2,lgRoot(c2),rt.chapterList)){const t=lgOneLine(lgStr(c2,el,rt.chapterName));const uu=rt.chapterUrl?lgAbs(lgStr(c2,el,rt.chapterUrl).split('\n')[0],c2.url):'';if(t||uu)chs.push({t:t||'第 '+(chs.length+1)+' 章',u:uu})}}}
+ /* 同一章重复出现的（目录页顶部的“最新章节”）去掉 */
+ const uniq=[],us=new Set();for(const ch of chs){const k=ch.u||ch.t;if(us.has(k))continue;us.add(k);uniq.push(ch)}
+ return{info,chs:uniq}}
+const lgPara=t=>String(t).split(/\n+/).map(x=>x.replace(/^[\s\u3000]+|\s+$/g,'')).filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('');
+/* 同一章的各页地址去掉页码后应当一样：/c/12_2.html、/c/12.html?page=2 都算 12 这一章 */
+const lgStem=u=>{try{const x=new URL(u);const sp=new URLSearchParams(x.search);for(const k of [...sp.keys()])if(/^(p|page|pn|pg|index)$/i.test(k))sp.delete(k);return x.host+x.pathname.replace(/\.\w+$/,'').replace(/[_-]\d+$/,'').replace(/\/\d+$/,m=>m)+'?'+sp}catch(e){return u}};
+async function lgContent(x,ch,nextU,allU){const s=x.s,rc=s.ruleContent||{};if(!ch.u)return'';let url=ch.u,txt='',n=0;const seen=new Set();
+ while(url&&!seen.has(url)&&n<40){seen.add(url);n++;const c=await lgFetch(s,{url,headers:lgHeaders(s)}),root=lgRoot(c);
+  let t=lgStrs(c,root,rc.content).join('\n');if(/<[a-z][^>]*>/i.test(t))t=lgText(new DOMParser().parseFromString(t,'text/html').body);txt+=(txt?'\n':'')+t;
+  if(!rc.nextContentUrl)break;const nx=lgAbs(lgStrs(c,root,rc.nextContentUrl)[0]||'',c.url);if(!nx||nx===nextU||nx===c.url||allU?.has(nx)||lgStem(nx)!==lgStem(ch.u))break;url=nx}
+ if(rc.replaceRegex&&!lgJs(rc.replaceRegex)){for(const line of String(rc.replaceRegex).split('\n')){const [,rx]=lgRegex(line.startsWith('##')?line:'##'+line);txt=lgApplyRe(txt,rx)}}
+ /* 去掉正文开头重复的章节名 */
+ const lines=txt.split('\n');if(lines[0]&&lgOneLine(lines[0])===lgOneLine(ch.t))lines.shift();return lines.join('\n')}
+const LGFAIL='青灯：这一章没取到，可以在书的「⋯」里点「更新章节」再取一次。';
+function lgHtml(title,author,chs){return`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title><meta name="author" content="${esc(author||'')}"></head><body>`+chs.map((c,i)=>`<h2 id="lg-${i}">${esc(c.t)}</h2>`+(c.html||`<p>${LGFAIL}</p>`)).join('')+'</body></html>'}
+/* 把章节逐个取下来；返回成功的正文（失败的为 null） */
+async function lgFetchChs(x,chs,from,onp,stop){const out=new Array(chs.length).fill(null);let i=from,done=0;const allU=new Set(chs.map(c=>c.u).filter(Boolean));
+ const worker=async()=>{while(i<chs.length){if(stop&&stop())return;const k=i++;let h=null;for(let tr=0;tr<2&&h===null;tr++){try{const t=await withTimeout(lgContent(x,chs[k],chs[k+1]?.u,allU),45000);h=t.trim()?lgPara(t):null}catch(e){if(tr)break;await new Promise(r=>setTimeout(r,800))}}out[k]=h;onp&&onp(++done,chs.length-from)}};
+ await Promise.all(Array.from({length:4},worker));return out}
+async function lgDownload(it,btn){const srcs=[it.lg,...(it.alts||[])],all=await lgLoad();let lastErr=null;
+ for(const ref of srcs){const x=all.find(y=>y.u===ref.u);if(!x)continue;
+  try{btn.textContent='取目录…';const {info,chs}=await lgToc(x,ref.bookUrl,n=>{btn.textContent=`目录 ${n}`});if(!chs.length)throw new Error('目录是空的');
+   const got=await lgFetchChs(x,chs,0,(d,n)=>{btn.textContent=`${d}/${n}`});const okN=got.filter(Boolean).length;if(!okN)throw new Error('正文一章都没取到');
+   chs.forEach((c,i)=>c.html=got[i]);const title=info.name||it.title,author=info.author||it.author;
+   btn.textContent='装订中…';const m=await importFiles([new File([lgHtml(title,author,chs)],safeName(title)+'.html',{type:'text/html'})],{silent:true});if(!m)throw new Error('装订失败');
+   m.lg={u:x.u,bookUrl:ref.bookUrl,n:chs.length,fail:got.map((g,i)=>g?-1:i).filter(i=>i>=0),t:Date.now()};if(!m.author&&author)m.author=author;await putMeta(m);
+   return{m,fail:m.lg.fail.length,n:chs.length}}
+  catch(e){lastErr=e}}
+ throw lastErr||new Error('书源不见了，重新导入一次')}
+/* 更新：补取新章节和上次没取到的 */
+async function lgUpdate(m){const all=await lgLoad(),x=all.find(y=>y.u===m.lg?.u);if(!x){toast('这本书的书源不在了，重新导入书源后再试');return}
+ if(!lgCan()){toast('更新章节要在青灯 App 或电脑上用');return}
+ busy(true,'正在取目录…');try{const {chs}=await lgToc(x,m.lg.bookUrl);if(!chs.length)throw new Error('目录是空的');
+  const f=await getFile(m.id),old=await fileBlob(f).text();const parts=old.split(/<h2 id="lg-(\d+)">/);const have=[];
+  for(let i=1;i<parts.length;i+=2){const k=+parts[i],seg=parts[i+1].replace(/<\/body><\/html>\s*$/,'');const j=seg.indexOf('</h2>');have[k]={t:seg.slice(0,j),html:seg.slice(j+5)}}
+  const want=chs.map((c,i)=>!have[i]||have[i].html.includes(LGFAIL)?i:-1).filter(i=>i>=0);if(!want.length){busy(false);toast('没有新章节');return}
+  const sub=want.map(i=>chs[i]);const got=await lgFetchChs(x,sub,0,(d,n)=>busy(true,`正在取新章节 · ${d} / ${n}`));
+  const merged=chs.map((c,i)=>{const w=want.indexOf(i);if(w>=0)return{t:c.t,html:got[w]||(have[i]?.html.includes(LGFAIL)?null:have[i]?.html)||null};return{t:have[i].t,html:have[i].html,raw:true}});
+  const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(m.title)}</title></head><body>`+merged.map((c,i)=>`<h2 id="lg-${i}">${c.raw?c.t:esc(c.t)}</h2>`+(c.html||`<p>${LGFAIL}</p>`)).join('')+'</body></html>';
+  await putBook(m.id,new Blob([html],{type:'text/html'}));const newN=chs.length-(m.lg.n||0);m.lg={...m.lg,n:chs.length,fail:merged.map((c,i)=>c.html?-1:i).filter(i=>i>=0),t:Date.now()};m.nch=chs.length;await putMeta(m);
+  busy(false);const fixed=want.length-Math.max(0,newN)-m.lg.fail.length;toast(`${newN>0?`新增 ${newN} 章`:'没有新章节'}${fixed>0?`，补上 ${fixed} 章`:''}${m.lg.fail.length?`，还有 ${m.lg.fail.length} 章没取到`:''}`);renderShelf()}
+ catch(e){busy(false);toast('更新没成功：'+(e.message||e))}}
+
 /* 书源的导入与导出（JSON；密码不随导出） */
 function exportSources(){const data={app:'shijuan-sources',v:1,sources:SRC.opds.map(x=>({name:x.name,type:'opds',url:x.url,user:x.user||''}))};
  saveFile('青灯书源.json',new Blob([JSON.stringify(data,null,1)],{type:'application/json'}))}
-function importSources(text){let d;try{d=JSON.parse(text)}catch(e){toast('看不懂这份书源：不是 JSON');return}
+async function importSources(text){text=String(text).trim();
+ if(/^https?:\/\/\S+$/.test(text)){if(!lgCan()&&!STANDALONE){toast('这里不能联网');return}busy(true,'正在取书源…');try{const r=await netReq({url:text});text=lgDecode(r.u8,r.ct)}catch(e){busy(false);toast('取不到：'+e.message);return}busy(false)}
+ {const lg=lgParse(text);if(lg){await lgImport(lg);renderFind();return}}
+ let d;try{d=JSON.parse(text)}catch(e){toast('看不懂这份书源：不是 JSON');return}
  const list=Array.isArray(d)?d:Array.isArray(d.sources)?d.sources:[];let n=0;
  for(const x of list){const url=String(x.url||'').trim();if(!/^https?:\/\//i.test(url)||SRC.opds.some(o=>o.url===url))continue;SRC.opds.push({name:String(x.name||'书源').slice(0,24),url,user:String(x.user||''),pass:'',on:true});n++}
  saveSrc();renderFind();toast(n?`导入了 ${n} 个书源`:'没有新的书源可导入')}
@@ -2639,14 +2882,22 @@ function renderFind(){const b=$('#fBody');document.querySelectorAll('.ftabs butt
   b.innerHTML=`<form class="fform" id="fForm"><input id="fq" type="search" placeholder="书名、作者或关键词" value="${esc(FQ)}" enterkeyhint="search"><button class="btn">搜</button></form><p class="hint2" style="margin:0">在 ${esc(on.join('、')||'（没有打开的书源）')} 中搜索。中文古籍多在维基文库，扫描的老书在互联网档案馆，西方经典在古登堡计划。</p>`+
   (FEX.length&&FRES.length?`<p class="hint2" style="margin:0">也搜了：${FEX.map(esc).join(' · ')}</p>`:'')+
   (FRES.length&&FRES.every(g=>g.state!=='wait')&&!FRES.some(g=>g.items.some(it=>sScore(it,FKS,FWS)>=88))?`<p class="hint2">没找到书名或作者正好是「${esc(FQ)}」的书${FRES.some(g=>g.items.length)?'，下面是书名里带这几个字的':''}。这几个书源只收古籍和过了版权期的老书，近几十年的新书（比如《三体》）一般搜不到，有文件的话点「收书」放进来。${AI('find')?'':'名字记不准、或想用中文名搜外国书，可以先连接 Claude，它会帮你认出原名。'}</p>`:'')+
-  FRES.map((g,gi)=>[g,gi]).sort((a,b)=>(!!b[0].items.length)-(!!a[0].items.length)).map(([g,gi])=>`<p class="fgroup">${esc(g.name)}${g.state==='wait'?' · 搜索中…':g.state==='err'?' · 出错：'+esc(g.err||''):` · ${g.items.length} 本`}</p>`+g.items.map((it,ii)=>`<div class="fr"><div><b>${esc(it.title)}</b><small>${esc([it.author,it.info].filter(Boolean).join(' · '))}</small></div><div class="frb"><button class="ic" data-wg="${gi}" data-wi="${ii}">想读</button><button class="btn ghost" data-g="${gi}" data-i="${ii}">${it.lend?'去借阅':it.got?'打开':'收入'}</button></div></div>`).join('')).join('')}
+  FRES.map((g,gi)=>[g,gi]).sort((a,b)=>(!!b[0].items.length)-(!!a[0].items.length)).map(([g,gi])=>`<p class="fgroup">${esc(g.name)}${g.state==='wait'?' · '+esc(g.prog||'搜索中…'):g.state==='err'?' · 出错：'+esc(g.err||''):` · ${g.items.length} 本`}</p>`+g.items.map((it,ii)=>`<div class="fr"><div><b>${esc(it.title)}</b><small>${esc([it.author,it.info].filter(Boolean).join(' · '))}</small></div><div class="frb"><button class="ic" data-wg="${gi}" data-wi="${ii}">想读</button><button class="btn ghost" data-g="${gi}" data-i="${ii}">${it.lend?'去借阅':it.got?'打开':'收入'}</button></div></div>`).join('')).join('')}
  else if(FT==='url'){b.innerHTML=`<p class="hint2" style="margin-top:0">贴进网址，一行一个。青灯会抓取每页正文，合成一本书，一个网址一章。适合收长文、专栏和连载。</p><textarea id="fUrls" placeholder="https://…"></textarea><input class="fin" id="fUt" placeholder="书名（可不填，默认用第一页的标题）"><button class="btn" id="fGo">抓取成书</button><p class="hint2" id="fUs"></p>`}
  else{b.innerHTML=`<p class="fgroup" style="margin-top:0">公版书库</p><div class="fsrc"><button data-s="ws" aria-pressed="${!!SRC.ws}">维基文库 · 中文古籍与公版作品，整部装订</button><button data-s="ia" aria-pressed="${!!SRC.ia}">互联网档案馆 · 公开可下载的老书</button><button data-s="gut" aria-pressed="${!!SRC.gut}">古登堡计划 · 西方公版经典</button></div>
   <p class="fgroup">我的书源（OPDS）</p>${SRC.opds.length?SRC.opds.map((x,i)=>`<div class="fr"><div><b>${esc(x.name)}</b><small>${esc(x.url)}${x.user?' · 已存账号':''}</small></div><div><button class="ic" data-ot="${i}">${x.on===false?'启用':'停用'}</button><button class="ic" data-od="${i}" style="color:var(--accent)">删除</button></div></div>`).join(''):'<p class="hint2">还没有。Calibre-web、Kavita、Komga、COPS 等自建书库都有 OPDS 地址。</p>'}
   <form id="fAdd"><input class="fin" id="faName" placeholder="名称，如 我的 Calibre" required><input class="fin" id="faUrl" placeholder="OPDS 地址，如 https://books.example.com/opds" required><input class="fin" id="faUser" placeholder="用户名（可不填）" autocomplete="off"><input class="fin" id="faPass" type="password" placeholder="密码（可不填，只存在这台设备上）" autocomplete="new-password"><button class="btn">添加书源</button></form>
-  <p class="fgroup">导入与导出</p><div class="acts"><button class="btn ghost" id="fExp">导出书源</button><button class="btn ghost" id="fImp">导入书源</button></div>
-  <textarea id="fImpText" placeholder="把书源 JSON 粘贴到这里，再点「导入书源」" style="min-height:90px;margin-top:10px"></textarea>
+  ${lgPanel()}
+  <p class="fgroup">导入与导出</p><div class="acts"><label class="btn ghost" for="fLgFile">导入书源文件</label><input id="fLgFile" type="file" accept=".json,.txt,application/json,text/plain" hidden><button class="btn ghost" id="fImp">导入粘贴的</button><button class="btn ghost" id="fExp">导出 OPDS 书源</button></div>
+  <textarea id="fImpText" placeholder="把书源 JSON 或书源网址粘贴到这里，再点「导入粘贴的」。「阅读」App 的书源也认得" style="min-height:90px;margin-top:10px"></textarea>
   <p class="hint2">书源格式：<code>{"sources":[{"name":"名称","url":"OPDS 地址"}]}</code>。导出不含密码。${STANDALONE?'<br>独立版是直接用网页联网的：自建书库需要允许跨站访问（CORS），否则会提示“这个书源不允许网页直接访问”。':''}</p>`}}
+function lgPanel(){if(!LG){lgLoad().then(()=>{if(FT==='src')renderFind()});return''}
+ const ok=LG.map((x,i)=>[x,i]).filter(([x])=>!x.why),bad=LG.map((x,i)=>[x,i]).filter(([x])=>x.why),on=ok.filter(([x])=>x.on!==false).length;
+ const row=([x,i])=>`<div class="fr"><div><b>${esc(x.s.bookSourceName||lgBase(x.s))}</b><small>${esc(x.why||lgBase(x.s))}</small></div>${x.why?'':`<div><button class="ic" data-lgt="${i}">${x.on===false?'启用':'停用'}</button></div>`}</div>`;
+ return`<p class="fgroup">阅读书源${LG.length?` · ${LG.length} 个，能用 ${ok.length} 个，开着 ${on} 个`:''}</p>`+
+  (LG.length?`${ok.length?`<details><summary class="hint2">能用的 ${ok.length} 个</summary>${ok.map(row).join('')}</details>`:''}${bad.length?`<details><summary class="hint2">用不了的 ${bad.length} 个（要运行脚本等）</summary>${bad.slice(0,300).map(row).join('')}</details>`:''}<div class="acts" style="margin-top:8px"><button class="ic" data-lgall="1">全部启用</button><button class="ic" data-lgall="0">全部停用</button><button class="ic" data-lgclr style="color:var(--accent)">全部删除</button></div>`
+   :'<p class="hint2">把「阅读」App 的书源文件（.json）导入进来，搜书时会一起搜，选中的书整本取下来放进书架。规则里要运行脚本的书源用不了。</p>')+
+  (lgCan()?'':'<p class="hint2">网页版不能访问小说网站：阅读书源要在<b>青灯 App</b> 或电脑上的青灯里用。App 和网页版的书源各存各的，要在 App 里再导入一次。</p>')}
 $('#bFind').onclick=()=>{openPanel('#finder');renderFind();setTimeout(()=>$('#fq')?.focus(),80)};
 $('#fClose').onclick=()=>closePanels();
 $('#finder').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
@@ -2655,10 +2906,14 @@ $('#finder').addEventListener('click',e=>{const t=e.target.closest('button');if(
  if(t.dataset.g!==undefined){const it=FRES[+t.dataset.g]?.items[+t.dataset.i];if(!it)return;if(it.got){const m=shelfMetas.find(x=>x.id===it.got);closePanels();if(m)openBook(m);return}getBook(it,t);return}
  if(t.id==='fGo'){urlBook(t);return}
  if(t.id==='fExp'){exportSources();return}
+ if(t.dataset.lgt!==undefined){const x=LG[+t.dataset.lgt];if(x){x.on=x.on===false;lgSave(LG).then(renderFind)}return}
+ if(t.dataset.lgall!==undefined){for(const x of LG)if(!x.why)x.on=t.dataset.lgall==='1';lgSave(LG).then(renderFind);return}
+ if(t.dataset.lgclr!==undefined){ask(`删除全部 ${LG.length} 个阅读书源？已经收进书架的书不受影响，只是不能再更新章节。`).then(y=>{if(y)lgSave([]).then(renderFind)});return}
  if(t.id==='fImp'){const v=$('#fImpText').value.trim();if(v)importSources(v);else toast('先把书源 JSON 粘贴进下面的框');return}
  if(t.dataset.s){SRC[t.dataset.s]=!SRC[t.dataset.s];saveSrc();renderFind();return}
  if(t.dataset.ot!==undefined){const x=SRC.opds[+t.dataset.ot];x.on=x.on===false;saveSrc();renderFind();return}
  if(t.dataset.od!==undefined){SRC.opds.splice(+t.dataset.od,1);saveSrc();renderFind();return}});
+$('#finder').addEventListener('change',async e=>{if(e.target.id!=='fLgFile')return;const f=e.target.files[0];e.target.value='';if(!f)return;const lg=lgParse(await f.text());if(!lg){toast('这个文件里没有认得的书源');return}await lgImport(lg);renderFind()});
 $('#finder').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='fForm')doSearch($('#fq').value);
  else if(e.target.id==='fAdd'){const url=$('#faUrl').value.trim();if(!/^https?:\/\//i.test(url)){toast('地址要以 http:// 或 https:// 开头');return}SRC.opds.push({name:$('#faName').value.trim().slice(0,24)||'我的书源',url,user:$('#faUser').value.trim(),pass:$('#faPass').value,on:true});saveSrc();renderFind();toast('书源已添加，到「搜书」里试试')}});
 
